@@ -206,7 +206,7 @@ export interface ExerciseStatus {
 // ---------------------------------------------------------------------------
 
 export type SessionKind = 'strength' | 'movement' | 'coordination' | 'foundations' | 'light' | 'recovery';
-/** Sessions that load the legs enough to need 48 hours between them and to count against the weekly cap. */
+/** The long workouts. Since 2026-12-01 only 'strength' needs a day between and counts toward the weekly number. */
 export const DEMANDING_KINDS: SessionKind[] = ['strength', 'movement'];
 
 export interface TemplateItem {
@@ -340,6 +340,8 @@ export interface CheckIn {
   note?: string;
   /** The verdict this check-in produced, kept for history. */
   color: ReadinessColor;
+  /** True when these answers made today a strength day (Strength A or B was the workout). Lets a parent see a strength day that ended with no strength workout. Undefined before 2026-12-01. */
+  strengthDay?: boolean;
   by: Who;
 }
 

@@ -87,7 +87,7 @@ export function HabitsPage() {
           <li><strong>Water first.</strong> Sports drinks only after more than an hour of hard work or in real heat. Energy drinks, never.</li>
           <li><strong>Real food beats powders.</strong> Eggs, milk, yogurt, chicken, beans, peanut butter, rice, pasta, potatoes, fruit, vegetables. The app does not suggest powders or pills; what you take in the morning is between you and your parents, and the check-in records it.</li>
           <li><strong>Carbs are fuel for sport.</strong> Bread, rice, pasta, fruit before and after practice.</li>
-          <li><strong>Sleep is when you get stronger.</strong> 9 to 11 hours a night at your age. If you did not sleep much, the app gives you a yellow (easier) day.</li>
+          <li><strong>Sleep is when you get stronger.</strong> 9 to 11 hours a night at your age. A short night does not change your workout, so go to bed on time.</li>
           <li><strong>No diets, no weighing.</strong> This app never asks about your weight or how you look. That is on purpose.</li>
         </ul>
       </div>

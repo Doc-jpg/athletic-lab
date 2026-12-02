@@ -5,30 +5,31 @@
  * sessions, in; a color, the reasons, the body parts to leave alone, and a recommendation out.
  * The colors are training guidance for a healthy kid, never medical clearance.
  *
- * Hard rules never relax (same lesson as Dugout Lab's generator):
- *   RED    pain, illness, dizziness or other significant symptoms: no training, tell a parent. The Just breathing (two
- *          minutes of breathing) is still offered, because there is always something and it keeps the habit.
- *   ORANGE worn out (no energy, very sore): the five-minute stretch is the whole workout.
- *   YELLOW hard sport days piling up, or poor sleep, low energy or some soreness: a shorter or gentler workout.
- *   GREEN  the planned session.
- * Hard days in a row (2026-11-12 change; Deren, after a week of basketball tryouts gave Eli a five-minute stretch
- * every day: "if today was hard, but nothing was yesterday, then you still do workout, but if today was hard,
- * yesterday was hard, maybe you do a medium workout, and if today is the third day in a row... something light").
- * One day is never judged alone. A hard sport day is a day with load 6 or more (an hour or more of hard playing,
- * a long game, a tournament). The engine counts hard days in a row ending today:
- *   1st hard day   the full planned workout (jumps and sprints come out after hard basketball or running).
- *   2nd in a row   the planned strength workout, each move once ("a shorter workout").
- *   3rd or more    the Short gentle workout.
- * An all-day tournament counts as two hard days.
- * Sport load alone never sends him to the stretch any more. How he feels still can: that is the safety valve.
- * Sport load (2026-11-08 change, after a driveway shoot-around turned a lifting day into a stretch): the effort
- * question asks what it looked like, not how it felt. "Messing around" (shooting around, playing catch) scores 0,
- * however long it went on, because time is not exertion. Only hard playing for an hour or more changes the day.
- * Body-part blocks: heavy throwing blocks arm and shoulder loading for today and tomorrow;
- * intense basketball, sprinting or running blocks extra jumping, sprinting and hard leg work.
+ * STRENGTH IS THE DEFAULT (2026-12-01). Deren, after Eli kept getting the short workout: "It's not adjusting to I need
+ * him to do strength training two or three days a week. It's way too lenient and babying him. I need it to be pushing
+ * him. I need you to loosen the reins on what qualifies for a strength training day. More often than not, he needs to
+ * be doing that. It has to have been a really, really active day, like a doubleheader or something, for him to not
+ * need to do strength training."
+ *
+ * A strength day is any day with a full day off since the last strength workout, up to the weekly number (3 unless a
+ * parent set 2). Strength A and B take turns. Shortstop Movement no longer takes a strength day's turn or counts
+ * against the number. On a strength day, only these change the workout:
+ *   RED    pain, sick or dizzy: no training, tell a parent. Just breathing is still offered. This rule never relaxes.
+ *   HUGE   a tournament, two games, or a game plus a hard practice (day load 12 or more): the Short gentle workout,
+ *          and the strength workout waits for the next day.
+ *   WORN   he says he has no energy or is very sore: still strength, each move once, and a parent is told.
+ * Low energy, a bad night's sleep, a little sore, one hard game, or hard days in a row do NOT change it any more
+ * (the 2026-11-12 hard-days-in-a-row rule is retired; six in a row still tells a parent).
+ * The day between strength workouts is Quick feet or Shortstop Movement, taking turns. After a day of hard running
+ * and jumping those are swapped for Core and ankles (real belly and back work, no jumping), not a gentle day.
+ *
+ * Sport load (2026-11-08): the effort question asks what it looked like, not how it felt. "Messing around" scores 0.
+ * Body-part blocks: heavy throwing blocks arm and shoulder loading for today and tomorrow (and Pitch Smart rest days);
+ * hard basketball or running, or "lots of running or jumping", takes out extra sprints and jumps but leg strength
+ * stays; a tournament takes hard leg work out today and tomorrow.
  */
 import type { CheckIn, SportsLog, Session, LoadTag, ReadinessColor, Day, SessionKind, Settings } from './types';
-import { addDays, daysBetween, DEMANDING_KINDS } from './types';
+import { addDays, daysBetween } from './types';
 
 export interface ReadinessInput {
   day: Day;
@@ -38,8 +39,10 @@ export interface ReadinessInput {
   /** Sessions in any state; the engine looks at done ones. */
   sessions: Session[];
   settings: Pick<Settings, 'strengthDaysPerWeek'>;
-  /** What the program would offer on a green day (A/B alternation, coordination). */
+  /** The next strength workout (A and B take turns). */
   planned?: { kind: SessionKind; templateId: string; name: string };
+  /** The workout for the day between strength days (Quick feet and Shortstop Movement take turns). */
+  between?: { kind: SessionKind; templateId: string; name: string };
 }
 
 export interface Readiness {
@@ -55,8 +58,12 @@ export interface Readiness {
   foundations: 'yes' | 'optional' | 'no';
   loadToday: number;
   loadYesterday: number;
-  /** Hard sport days in a row ending today (0 when today was not a hard day). */
+  /** Hard sport days in a row ending today (0 when today was not a hard day). Told to a parent at six; it no longer changes the workout. */
   hardStreak: number;
+  /** Is today a strength day (a full day off since the last one, and under the weekly number)? */
+  strengthDue: boolean;
+  /** Was today a huge sport day (a tournament, two games, or a game plus a hard practice)? */
+  hugeDay: boolean;
   /** Things the parent should see (a flag is created for these). */
   alerts: string[];
 }
@@ -64,8 +71,18 @@ export interface Readiness {
 const DUR = { short: 1, medium: 2, long: 3 } as const;
 const INT = { messing: 0, easy: 1, medium: 2, hard: 3 } as const;
 
-/** A hard sport day: an hour or more of all-out playing, a long real game, or a tournament. Hard days in a row change the workout. */
+/** A hard sport day: an hour or more of all-out playing or a long real game. It takes out extra sprints and jumps; it does not change the workout. */
 export const BIG_DAY = 6;
+/**
+ * A huge sport day: two real games, or a game plus a hard practice, in one day (Deren: "like a doubleheader").
+ * A tournament counts too. This is the only kind of sport day that takes the place of a strength workout.
+ * One long all-out game is 9 and is not enough.
+ */
+export const HUGE_DAY = 12;
+
+export function isHugeDay(logs: SportsLog[], day: Day): boolean {
+  return logs.some((l) => l.day === day && l.tournament) || dayLoad(logs, day) >= HUGE_DAY;
+}
 
 /**
  * One log's load score, 0 to 9. Tournaments count as the top of the range. Messing around is 0 for anything under
@@ -82,14 +99,14 @@ export function dayLoad(logs: SportsLog[], day: Day): number {
   return logs.filter((l) => l.day === day).reduce((s, l) => s + logLoad(l), 0);
 }
 
-/** Legs get no extra hard work: he said there was lots of running or jumping, or it was a tournament. */
+/** Legs get no extra hard work: only a tournament or a day of two games or more (the same chip) does that now. */
 function isHeavyLegs(l: SportsLog): boolean {
-  return !!l.heavyRunning || !!l.tournament;
+  return !!l.tournament;
 }
 
-/** A hard running sport: he has sprinted and jumped plenty, so those come out, but leg strength work stays. */
+/** He has sprinted and jumped plenty (a hard running sport, or he ticked "lots of running or jumping"), so those come out. Leg strength work stays. */
 function isHardRunningSport(l: SportsLog): boolean {
-  return (l.sport === 'basketball' || l.sport === 'running' || l.sport === 'soccer' || l.sport === 'football') && logLoad(l) >= BIG_DAY;
+  return !!l.heavyRunning || ((l.sport === 'basketball' || l.sport === 'running' || l.sport === 'soccer' || l.sport === 'football') && logLoad(l) >= BIG_DAY);
 }
 
 /**
@@ -133,11 +150,11 @@ export function assessReadiness(input: ReadinessInput): Readiness {
       blocked.add('legs');
       blocked.add('jump');
       blocked.add('sprint');
-      blockedWhy.push(l.tournament ? 'Tournament day: no extra leg work, sprints or jumps.' : 'Lots of running or jumping today, so no extra sprints, jumps or hard leg work.');
+      blockedWhy.push('A tournament or two games today: no extra leg work, sprints or jumps.');
     } else if (isHardRunningSport(l) && !blocked.has('jump')) {
       blocked.add('jump');
       blocked.add('sprint');
-      blockedWhy.push(`Hard ${l.sport === 'basketball' ? 'basketball' : l.sport === 'running' ? 'running' : l.sport} today, so no extra sprints or jumps. Strength moves are still in.`);
+      blockedWhy.push(logLoad(l) >= BIG_DAY ? `Hard ${l.sport === 'basketball' ? 'basketball' : l.sport === 'running' ? 'running' : l.sport} today, so no extra sprints or jumps. Strength moves are still in.` : 'Lots of running or jumping today, so no extra sprints or jumps. Strength moves are still in.');
     }
   }
   for (const l of yLogs) {
@@ -150,7 +167,7 @@ export function assessReadiness(input: ReadinessInput): Readiness {
       blocked.add('legs');
       blocked.add('jump');
       blocked.add('sprint');
-      blockedWhy.push('Tournament yesterday, so your legs get another gentle day.');
+      blockedWhy.push('A tournament or two games yesterday, so the hard leg moves stay out today.');
     }
   }
   // Pitch Smart rest days: a pitch count logged in the last few days keeps the arm unloaded for the
@@ -192,96 +209,115 @@ export function assessReadiness(input: ReadinessInput): Readiness {
       loadToday,
       loadYesterday,
       hardStreak: streak,
+      strengthDue: false,
+      hugeDay: isHugeDay(logs, day),
       alerts
     };
   }
 
-  // Recent training: strength inside 48 hours, strength count this week, rest day this week.
-  const done = sessions.filter((s) => s.status === 'done');
-  // Strength and Shortstop Movement both load the legs: 48 hours between any two, and both count against the weekly cap.
-  const lastStrength = done.filter((s) => DEMANDING_KINDS.includes(s.kind) && s.day <= day).sort((a, b) => b.day.localeCompare(a.day))[0];
-  const hoursSinceStrength = lastStrength ? daysBetween(lastStrength.day, day) * 24 : Infinity;
+  // Is today a strength day? A full day off since the last strength workout, and under the weekly number.
+  const done = sessions.filter((x) => x.status === 'done');
+  const strengthDone = done.filter((x) => x.kind === 'strength' && x.day <= day).sort((a, b) => b.day.localeCompare(a.day));
+  const lastStrength = strengthDone[0];
+  const daysSinceStrength = lastStrength ? daysBetween(lastStrength.day, day) : Infinity;
   const weekStart = addDays(day, -6);
-  const strengthThisWeek = done.filter((s) => DEMANDING_KINDS.includes(s.kind) && s.day >= weekStart && s.day < day).length;
+  const inWindow = strengthDone.filter((x) => x.day >= weekStart && x.day < day);
+  const strengthThisWeek = inWindow.length;
+  const cap = settings.strengthDaysPerWeek;
+  const strengthDue = daysSinceStrength >= 2 && strengthThisWeek < cap;
 
-  // Score the day. Sport load never makes an orange day; only how he feels does.
-  let color: ReadinessColor = 'green';
-  /** medium = the planned strength workout, each move once. light = the Short gentle workout. */
-  let level: 'full' | 'medium' | 'light' = 'full';
-  if (todayLogs.some((l) => l.tournament)) alerts.push('Tournament day logged.');
+  const huge = isHugeDay(logs, day);
+  const noEnergy = checkIn?.energy === 1;
+  const verySore = checkIn?.soreness === 'alot';
+  const wornOut = noEnergy || verySore;
+  if (todayLogs.some((l) => l.tournament)) alerts.push('Tournament or two-game day logged.');
   if (ratio >= 1.5) alerts.push('Sports load this week is more than 1.5 times the four-week average.');
   if (streak >= 6) alerts.push(`${streak} hard sport days in a row with no easier day.`);
-  if (checkIn?.energy === 1) { color = 'orange'; reasons.push('You have no energy today. Five easy minutes and then rest is the smart choice.'); }
-  else if (checkIn?.soreness === 'alot') { color = 'orange'; reasons.push('You are very sore. Sore muscles need a stretch and a good sleep, not more work.'); }
-  else {
-    if (streak === 1) reasons.push('Today was a hard sport day, but yesterday was not. One hard day does not change your workout. You still do the real one.');
-    const tourneyToday = todayLogs.some((l) => l.tournament);
-    if (streak === 2) { color = 'yellow'; level = 'medium'; reasons.push(tourneyToday ? 'A tournament day counts as two hard days. So today is a shorter workout: each move just once.' : 'Two hard sport days in a row (yesterday and today). So today is a shorter workout: each move just once.'); }
-    if (streak >= 3) { color = 'yellow'; level = 'light'; reasons.push(tourneyToday ? 'A tournament day on top of another hard day. So today is the Short gentle workout.' : `${streak} hard sport days in a row. So today is the Short gentle workout.`); }
-    if (checkIn?.energy === 2) { color = 'yellow'; level = 'light'; reasons.push('Your energy is low today.'); }
-    if (checkIn && checkIn.sleep <= 2) { color = 'yellow'; level = 'light'; reasons.push('You did not sleep well, so today is lighter. Tonight, get a good sleep.'); }
-    if (checkIn?.soreness === 'some') { color = 'yellow'; level = 'light'; reasons.push('You are a little sore, so today is easier.'); }
-  }
-  if (color === 'green' && streak === 0) {
-    if (todayLogs.length > 0 && loadToday < 2) reasons.push('Messing around (shooting around, playing catch) is not a workout, so today is still a normal day.');
-    else if (todayLogs.length > 0) reasons.push('What you did today was not a hard sport day (that takes an hour or more of hard playing). Today is a normal day.');
-    else reasons.push('You feel fresh, slept okay, and you added no sport today.');
-  }
 
-  // What to offer.
-  const planned = input.planned ?? { kind: 'strength' as SessionKind, templateId: 'strength-a', name: 'Strength A' };
-  // The strength workout to use when the plan is all legs or all jumping: the one he did not do last.
-  const lastA = done.filter((x) => x.kind === 'strength').sort((a, b) => b.day.localeCompare(a.day))[0];
-  const otherStrength = lastA?.templateId === 'strength-a' ? { kind: 'strength' as SessionKind, templateId: 'strength-b', name: 'Strength B' } : { kind: 'strength' as SessionKind, templateId: 'strength-a', name: 'Strength A' };
-  const strengthAllowed = hoursSinceStrength >= 48 && strengthThisWeek < settings.strengthDaysPerWeek;
+  // The strength workout to use: A and B take turns.
+  const otherStrength = lastStrength?.templateId === 'strength-a' ? { kind: 'strength' as SessionKind, templateId: 'strength-b', name: 'Strength B' } : { kind: 'strength' as SessionKind, templateId: 'strength-a', name: 'Strength A' };
+  const strength = input.planned && input.planned.kind === 'strength' ? input.planned : otherStrength;
+  const between = input.between ?? { kind: 'coordination' as SessionKind, templateId: 'coordination', name: 'Quick feet' };
   const LIGHT = { templateId: 'light', name: 'Short gentle workout', kind: 'light' as SessionKind, reduced: true };
+  const CORE = { templateId: 'core', name: 'Core and ankles', kind: 'light' as SessionKind, reduced: false };
+  const HUGE_WHY = 'Today was a huge sport day (a tournament, two games or more, or a game and a hard practice).';
+
+  let color: ReadinessColor = 'green';
   let offer: Readiness['offer'];
   let foundations: Readiness['foundations'] = 'yes';
-  if (color === 'orange') {
-    offer = { templateId: 'recovery', name: 'Five-minute stretch', kind: 'recovery', reduced: false };
-    foundations = 'optional';
-  } else if (level === 'light') {
-    offer = LIGHT;
-  } else if (level === 'medium') {
-    // Second hard day in a row: a real strength workout, but each move once. If strength is too recent, the gentle one.
-    const pick = planned.kind === 'strength' ? planned : otherStrength;
-    if (strengthAllowed) offer = { templateId: pick.templateId, name: pick.name, kind: pick.kind, reduced: true };
-    else {
-      reasons.push(hoursSinceStrength < 48 ? 'You did a strength workout yesterday, and those get two days between them, so today is the Short gentle workout.' : `You already did ${strengthThisWeek} strength or Shortstop workouts this week (the plan is ${settings.strengthDaysPerWeek}), so today is the Short gentle workout.`);
+
+  if (strengthDue) {
+    if (huge) {
+      // The one kind of sport day that takes the place of a strength workout.
+      color = 'yellow';
+      reasons.push(`${HUGE_WHY} That is the only kind of sport day that takes the place of a strength workout. So today is the Short gentle workout, and the strength workout waits for tomorrow.`);
       offer = LIGHT;
+    } else if (wornOut) {
+      // How he feels does not cancel a strength day; it makes it the shorter one, and a parent is told.
+      color = 'yellow';
+      reasons.push(`You said you ${noEnergy ? 'have no energy' : 'are very sore'}. It is still a strength day. So you do the shorter one: each move just once. A parent can see this answer.`);
+      alerts.push(`Answered "${noEnergy ? 'no energy' : 'very sore'}" on a strength day. Got the shorter strength workout (each move once).`);
+      offer = { templateId: strength.templateId, name: strength.name, kind: strength.kind, reduced: true };
+    } else {
+      reasons.push('Today is a strength day.');
+      if (loadToday >= BIG_DAY) reasons.push('Today was a hard sport day. One hard day does not change your workout. You still do the real one.');
+      else if (todayLogs.length > 0 && loadToday < 2) reasons.push('Messing around (shooting around, playing catch) is not a workout, so today is still a normal day.');
+      else if (todayLogs.length > 0) reasons.push('What you did today was not a hard sport day (that takes an hour or more of hard playing). Today is a normal day.');
+      if (checkIn?.energy === 2) reasons.push('Low energy does not change your workout. Start the warm-up and go from there.');
+      if (checkIn && checkIn.sleep <= 2) reasons.push('You did not sleep well. You still do the workout. Tonight, get a good sleep.');
+      if (checkIn?.soreness === 'some') reasons.push('A little sore is normal when you play a sport. It does not change your workout.');
+      if (reasons.length === 1 && todayLogs.length === 0) reasons.push('You feel fresh, slept okay, and you added no sport today.');
+      offer = { templateId: strength.templateId, name: strength.name, kind: strength.kind, reduced: false };
     }
   } else {
-    const demanding = DEMANDING_KINDS.includes(planned.kind);
+    // The day between strength workouts. Say why it is not a strength day, and when the next one is.
+    const n = nextStrengthIn(strengthDone.map((x) => x.day), day, cap);
+    const when = n === 1 ? 'tomorrow' : n === 2 ? 'the day after tomorrow' : `in ${n} days`;
+    const lastSeven = strengthDone.filter((x) => x.day >= weekStart).length;
+    if (daysSinceStrength === 0) reasons.push(`You already did your strength workout today. The next one is ${when}.`);
+    else if (daysSinceStrength === 1 && n === 1) reasons.push('Strength was yesterday. Strength workouts get one day between them, so the next strength day is tomorrow.');
+    else reasons.push(`You did ${lastSeven} strength workouts in the last seven days. The plan is ${cap} a week, so the next strength day is ${when}.`);
     const noJumps = blocked.has('legs') || blocked.has('jump');
-    if (demanding && hoursSinceStrength < 48) {
-      reasons.push(`${lastStrength?.kind === 'movement' ? 'Shortstop Movement' : 'Strength'} was ${hoursSinceStrength === 0 ? 'today' : 'yesterday'}, and your legs get two days between big days, so today is Quick feet.`);
-      offer = { templateId: 'coordination', name: 'Quick feet', kind: 'coordination', reduced: false };
-    } else if (demanding && strengthThisWeek >= settings.strengthDaysPerWeek) {
-      reasons.push(`You already did ${strengthThisWeek} strength or Shortstop workouts this week (the plan is ${settings.strengthDaysPerWeek}), so today is Quick feet.`);
-      offer = { templateId: 'coordination', name: 'Quick feet', kind: 'coordination', reduced: false };
+    if (wornOut) {
+      color = 'orange';
+      reasons.push(noEnergy ? 'You have no energy today, and it is not a strength day. Five easy minutes and then rest.' : 'You are very sore, and it is not a strength day. A stretch and a good sleep tonight.');
+      offer = { templateId: 'recovery', name: 'Five-minute stretch', kind: 'recovery', reduced: false };
+      foundations = 'optional';
+    } else if (huge) {
+      color = 'yellow';
+      reasons.push(`${HUGE_WHY} So today is the Short gentle workout.`);
+      offer = LIGHT;
+    } else if (noJumps) {
+      // Quick feet and Shortstop Movement are all sprints and jumps. After a day full of those he does belly and back work instead.
+      reasons.push(`You already ran and jumped a lot today, so it is Core and ankles instead of ${between.name}. It is real work for your belly and back, with no jumping.`);
+      offer = CORE;
     } else {
-      offer = { templateId: planned.templateId, name: planned.name, kind: planned.kind, reduced: false };
-    }
-    // Quick feet and Shortstop Movement are all sprints and jumps. After a day full of those, a strength
-    // workout takes their place if strength is allowed today; if not, the gentle one.
-    if ((offer.kind === 'coordination' || offer.kind === 'movement') && noJumps) {
-      const was = offer.kind === 'movement' ? 'Shortstop Movement' : 'Quick feet';
-      if (strengthAllowed) {
-        reasons.push(`You already ran and jumped a lot today, so it is ${otherStrength.name} instead of ${was}.`);
-        offer = { templateId: otherStrength.templateId, name: otherStrength.name, kind: otherStrength.kind, reduced: false };
-      } else {
-        reasons.push(`You already ran and jumped a lot today, so it is the Short gentle workout instead of ${was}.`);
-        offer = LIGHT;
-      }
+      offer = { templateId: between.templateId, name: between.name, kind: between.kind, reduced: false };
     }
   }
 
   const headline = color === 'orange' ? 'Worn out today: just the five-minute stretch'
     : offer.templateId === 'light' ? 'A short gentle workout today'
-    : offer.reduced ? 'A shorter workout today'
-    : streak === 1 ? 'Hard day, and still a real workout'
-    : 'Fresh and ready';
-  return { color, headline, reasons, blocked: [...blocked], blockedWhy, offer, foundations, loadToday, loadYesterday, hardStreak: streak, alerts };
+    : offer.reduced ? 'A shorter strength workout today'
+    : strengthDue && loadToday >= BIG_DAY ? 'Hard day, and still a real workout'
+    : strengthDue ? 'Today is a strength day'
+    : `${offer.name} today`;
+  return { color, headline, reasons, blocked: [...blocked], blockedWhy, offer, foundations, loadToday, loadYesterday, hardStreak: streak, strengthDue, hugeDay: huge, alerts };
+}
+
+/**
+ * How many days from this day until the next strength day, if he does none before then: the first day with a full
+ * day off since the last strength workout and fewer than the weekly number in the six days before it.
+ */
+export function nextStrengthIn(strengthDays: Day[], day: Day, cap: number): number {
+  const past = strengthDays.filter((d) => d <= day).sort();
+  const last = past[past.length - 1];
+  for (let n = 1; n <= 8; n++) {
+    const d = addDays(day, n);
+    const from = addDays(d, -6);
+    if ((!last || daysBetween(last, d) >= 2) && past.filter((x) => x >= from && x < d).length < cap) return n;
+  }
+  return 8;
 }
 
 /** Pitch Smart rest days for ages 11 to 14. */

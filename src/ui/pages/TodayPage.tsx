@@ -47,6 +47,8 @@ export function TodayPage() {
   const ySessions = sessions.filter((s) => s.day === yesterday && s.status === 'done');
   const yLogs = logs.filter((l) => l.day === yesterday);
 
+  // 2026-12-01: a different workout does not take the place of a strength day. Strength stays on the page until it is done.
+  const strengthOwed = !!checkIn && !!mainDone && readiness?.offer?.kind === 'strength' && !doneToday.some((x) => x.kind === 'strength');
   const message = useMemo(() => pickMessage({ day, color: readiness?.color, todayLogs, yesterdayLogs: yLogs, daysSinceSession: daysSinceLastSession(sessions, day), sleepLow: checkIn ? checkIn.sleep <= 2 : false, shown, rotationDays: settings.reminders.rotationDays }, settings.reminders), [day, readiness?.color, todayLogs.length, yLogs.length, sessions.length, checkIn?.sleep, shown.length, settings.reminders]);
   useEffect(() => { if (message) ensureMessageShown(day, message.key, message.category).catch(() => undefined); }, [message?.key, day]);
 
@@ -124,7 +126,7 @@ export function TodayPage() {
           {checkIn && (
             <>
               <ul className="why">{readiness.reasons.slice(0, 3).map((r, i) => <li key={i}>{r}</li>)}{readiness.blockedWhy.map((r, i) => <li key={'b' + i}>{r}</li>)}</ul>
-              {readiness.reasons.length > 3 && <button className="btn ghost sm" onClick={() => setWhyOpen(true)}>Why this day</button>}
+              <button className="btn ghost sm" onClick={() => setWhyOpen(true)}>Why this day</button>
               {readiness.color !== 'red' && <div className="small muted mt">The color is a helper, not a doctor. If something really hurts, tell a parent.</div>}
             </>
           )}
@@ -134,9 +136,10 @@ export function TodayPage() {
 
       {/* 4. Start / Skip */}
       <div className="card" data-tour="start">
-        {mainDone ? (
-          <div className="row between"><div><strong>{mainDone.templateName} done</strong><div className="small muted">Nice work. See the summary or add a note.</div></div><Link className="btn sm" to={`/sessions/${mainDone.id}`}>Summary</Link></div>
-        ) : readiness?.color === 'red' && checkIn ? (
+        {mainDone && (
+          <div className="row between"><div><strong>{mainDone.templateName} done</strong><div className="small muted">{strengthOwed ? 'That one is done. Today is a strength day, and the strength workout is not done yet.' : 'Nice work. See the summary or add a note.'}</div></div><Link className="btn sm" to={`/sessions/${mainDone.id}`}>Summary</Link></div>
+        )}
+        {mainDone && !strengthOwed ? null : readiness?.color === 'red' && checkIn ? (
           <div className="col">
             <div><strong>Today: Just breathing</strong><div className="small">Two minutes of slow breathing. That is your whole day, and it still counts. Tell a parent how you feel. Rest, water, food. Tomorrow you answer the questions again.</div></div>
             {openSession && openSession.status === 'in_progress' ? (
@@ -148,7 +151,7 @@ export function TodayPage() {
           </div>
         ) : readiness?.offer ? (
           <div className="col">
-            <div><strong>{checkIn ? 'Today: ' : 'If today is a normal day: '}{readiness.offer.name}</strong><div className="small muted">About {offerMinutes(readiness.offer.templateId)} minutes{readiness.offer.reduced ? '. Each move just once, nice and easy' : ''}. {readiness.offer.kind === 'recovery' ? 'That is the whole workout today. Five minutes and you are done.' : ''}</div></div>
+            <div className={mainDone ? 'mt' : undefined}><strong>{mainDone ? 'Still to do today: ' : checkIn ? 'Today: ' : 'If today is a normal day: '}{readiness.offer.name}</strong><div className="small muted">About {offerMinutes(readiness.offer.templateId)} minutes{readiness.offer.reduced ? '. Each move just once, nice and easy' : ''}. {readiness.offer.kind === 'recovery' ? 'That is the whole workout today. Five minutes and you are done.' : ''}</div></div>
             {openSession && openSession.status === 'in_progress' ? (
               <button className="btn primary xl block" onClick={() => nav(`/workout/${openSession.id}`)}>Continue {openSession.templateName}</button>
             ) : (
@@ -199,7 +202,7 @@ export function TodayPage() {
       {whyOpen && readiness && (
         <Sheet title="Why this day" onClose={() => setWhyOpen(false)}>
           <ul className="why">{[...readiness.reasons, ...readiness.blockedWhy].map((r, i) => <li key={i}>{r}</li>)}</ul>
-          <p className="small muted mt">Hard sport days in a row, counting today: {readiness.hardStreak}. A hard sport day is an hour or more of all-out playing, a long game, or a tournament (a tournament counts as two). One: the real workout. Two: a shorter one. Three or more: the gentle one.</p>
+          <p className="small muted mt">The plan is {settings.strengthDaysPerWeek} strength workouts a week, with one day between them. Only a huge sport day takes the place of a strength workout: a tournament, two games in one day, or a game and a hard practice in one day. One hard game or one hard practice does not. Being a little sore, low on energy or short on sleep does not.</p>
         </Sheet>
       )}
       {toast.el}
@@ -208,7 +211,7 @@ export function TodayPage() {
 }
 
 export function SportRow({ log, onRemove }: { log: SportsLog; onRemove?: () => void }) {
-  const extras = [log.tournament && 'tournament', log.pitched && `pitched${log.pitchCount ? ` ${log.pitchCount}` : ''}`, log.heavyThrowing && !log.pitched && 'lots of throwing', log.heavyRunning && 'lots of running'].filter(Boolean).join(', ');
+  const extras = [log.tournament && 'tournament or two games', log.pitched && `pitched${log.pitchCount ? ` ${log.pitchCount}` : ''}`, log.heavyThrowing && !log.pitched && 'lots of throwing', log.heavyRunning && 'lots of running'].filter(Boolean).join(', ');
   return (
     <div className="item">
       <div className="grow"><div className="title">{SPORT_WORDS[log.sport]}{log.label ? ` · ${log.label}` : ''}</div><div className="sub">{DURATION_WORDS[log.duration]} · {INTENSITY_WORDS[log.intensity]}{extras ? ` · ${extras}` : ''}</div></div>

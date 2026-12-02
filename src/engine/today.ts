@@ -6,7 +6,7 @@ import { db, addFlag, saveSession, updateSession, saveCheckIn, getSettings, addJ
 import type { Athlete, CheckIn, Day, Exercise, ExerciseStatus, Session, SportsLog, WorkoutTemplate, Who, Achievement, JournalEntry, HabitLog, Mission } from './types';
 import { newId, nowIso } from './types';
 import { assessReadiness, type Readiness } from './readiness';
-import { buildSession, nextStrengthTemplate, type BuildContext } from './program';
+import { buildSession, nextStrengthTemplate, nextBetweenTemplate, type BuildContext } from './program';
 import { newBadges, missionsForWeek, updateMissionProgress, weekStartOf, type BadgeState } from './achievements';
 
 export interface TodayContext {
@@ -23,20 +23,22 @@ export interface TodayContext {
 
 export function readinessFor(ctx: TodayContext): Readiness {
   const planned = nextStrengthTemplate(ctx.sessions, ctx.templates);
+  const between = nextBetweenTemplate(ctx.sessions, ctx.templates);
   return assessReadiness({
     day: ctx.day,
     checkIn: ctx.checkIn ?? null,
     logs: ctx.logs,
     sessions: ctx.sessions,
     settings: { strengthDaysPerWeek: ctx.strengthDaysPerWeek },
-    planned: { kind: planned.kind, templateId: planned.id, name: planned.name }
+    planned: { kind: planned.kind, templateId: planned.id, name: planned.name },
+    between: between ? { kind: between.kind, templateId: between.id, name: between.name } : undefined
   });
 }
 
 /** Record a check-in and the flags a parent should see. */
 export async function recordCheckIn(input: Omit<CheckIn, 'id' | 'ts' | 'color'>, ctx: Omit<TodayContext, 'checkIn'>): Promise<{ checkIn: CheckIn; readiness: Readiness }> {
   const readiness = readinessFor({ ...ctx, checkIn: { ...input, id: 'tmp', ts: nowIso(), color: 'green' } });
-  const checkIn = await saveCheckIn({ ...input, color: readiness.color });
+  const checkIn = await saveCheckIn({ ...input, color: readiness.color, strengthDay: readiness.offer.kind === 'strength' });
   for (const a of readiness.alerts) await addFlag({ day: input.day, kind: input.pain ? 'pain' : input.sick ? 'sick' : input.dizzy ? 'dizzy' : a.includes('Tournament') ? 'tournament' : a.includes('rest day') ? 'no-rest-day' : 'heavy-week', text: a });
   await refreshRewards(ctx.day);
   return { checkIn, readiness };

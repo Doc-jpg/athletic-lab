@@ -92,7 +92,7 @@ const shot = (page, name) => page.screenshot({ path: path.join(shotsDir, `${name
     expect('My jobs shows the game video is not watched yet', /Your answer: not watched yet/.test(await job.innerText()), true);
     expect('and gives him the way to change it', await job.getByRole('button', { name: 'I watched all of it. Write my takeaways' }).count(), 1);
   }
-  expect('shoot-around: still a fresh, normal day', /Fresh and ready/.test(t), true);
+  expect('shoot-around: it is a strength day', /Today is a strength day/.test(t), true);
   expect('shoot-around: the planned strength workout is offered', /Strength A/.test(t), true);
 
   // --- Acceptance 4: heavy throwing day check-in ---
@@ -132,7 +132,7 @@ const shot = (page, name) => page.screenshot({ path: path.join(shotsDir, `${name
   expect('2026-11-12: one hard sport day is still a real workout', /Hard day, and still a real workout/.test(t) && /One hard day does not change your workout/.test(t), true);
   expect('one hard day still offers the strength workout', /Today: Strength A/.test(t), true);
   await shot(page, '02a_hard_day_real_workout');
-  // How he feels still makes a gentle day: a little sore.
+  // 2026-12-01: a little sore no longer changes a strength day.
   await page.click('role=button[name="Change my answers"]');
   await page.waitForSelector('text=How are you today, Eli?');
   await page.click('role=button[name="A little"]');
@@ -140,7 +140,27 @@ const shot = (page, name) => page.screenshot({ path: path.join(shotsDir, `${name
   await page.waitForSelector('text=You answered today');
   await settle();
   t = await body();
-  expect('a little sore makes the short gentle workout', /A short gentle workout today/.test(t), true);
+  expect('2026-12-01: a little sore is still the real strength workout', /Hard day, and still a real workout/.test(t) && /Today: Strength A/.test(t), true);
+  await page.click('text=Why this day');
+  await settle();
+  t = await body();
+  expect('and the app says so in plain words', /A little sore is normal when you play a sport\. It does not change your workout\./.test(t), true);
+  expect('the rule is written out for him', /Only a huge sport day takes the place of a strength workout/.test(t), true);
+  await shot(page, '02b_a_little_sore_still_strength');
+  await page.keyboard.press('Escape');
+  await settle();
+  expect('the sheet closes', await page.locator('text=Only a huge sport day takes the place').count(), 0);
+  // Only a huge sport day takes the place of it: a tournament, or two games or more.
+  await page.click('role=button[name="Change my answers"]');
+  await page.waitForSelector('text=How are you today, Eli?');
+  await page.click('text=+ Basketball');
+  await page.click('[data-testid="effort"] >> text=Really playing');
+  await page.click('role=button[name="Tournament, or two games or more today"]');
+  await page.click('role=button[name="Save my answers"]');
+  await page.waitForSelector('text=You answered today');
+  await settle();
+  t = await body();
+  expect('2026-12-01: two games or more is the one day with the short gentle workout', /A short gentle workout today/.test(t), true);
   expect('arm blocked after pitching', /no extra arm or shoulder work/.test(t), true);
   expect('creatine and multivitamin attested on the check-in', /Creatine yes · Multivitamin yes/.test(t), true);
   expect('daily message shown', /Recovery|Hydration|Food|Sleep|Consistency|Confidence|Mobility|Challenge/.test(t), true);
@@ -213,7 +233,7 @@ const shot = (page, name) => page.screenshot({ path: path.join(shotsDir, `${name
   await shot(page, '05_exercise_offline');
   await ctx.setOffline(false);
 
-  // --- Shortstop Movement on a yellow day: offered the gate, one set each, no bound or hop ---
+  // --- Shortstop Movement on a huge sport day (yellow): offered the gate, one set each, no bound or hop ---
   console.log('Shortstop Movement');
   await page.goto(URL + '#/workouts');
   await page.waitForSelector('text=Every exercise');
@@ -226,7 +246,7 @@ const shot = (page, name) => page.screenshot({ path: path.join(shotsDir, `${name
   t = await body();
   expect('shortstop session opened on a yellow day', /Shortstop Movement · 1 of/.test(t), true);
   const ssCount = await page.locator('.progress-dots i').count();
-  expect('yellow day drops the bound, the hop and the sprint starts (15 items become 9)', ssCount, 9);
+  expect('a two-game day drops the bound, the hop, the sprint starts and the hard leg move (15 items become 8)', ssCount, 8);
   expect('one set each on a yellow day', /Shorter today: each move just once/.test(t), true);
   // The workout player offers a Watch button on moves that have a demo (warm-ups do not); the sheet loads the embed only on tap.
   for (let k = 0; k < 6 && (await page.locator('role=button[name="▶ Watch it"]').count()) === 0; k++) { await page.click('text=/Next ›|Skip this one ›/'); await settle(); }
@@ -422,6 +442,109 @@ const shot = (page, name) => page.screenshot({ path: path.join(shotsDir, `${name
   await page.waitForSelector('text=Times you have done it');
   expect('eli sees the approval made on dad\'s phone', /Your parent said these are okay: 5 lb dumbbells, 10 lb dumbbells/.test(await body()), true);
   await ctx2.close();
+
+  // --- 2026-12-01: a strength day stays a strength day. A different workout does not take its place. ---
+  console.log('Strength day');
+  const ctx3 = await browser.newContext({ ...devices[process.env.DEVICE || 'iPhone 13'] });
+  const p3 = await ctx3.newPage();
+  p3.on('pageerror', (e) => { console.log('PAGEERROR', e.message); fails.push('pageerror ' + e.message); });
+  const body3 = () => p3.locator('body').innerText();
+  await p3.goto(URL);
+  await p3.waitForSelector('text=whose device is this?');
+  await p3.click('text=My athlete\'s device');
+  await p3.waitForSelector('text=the athlete and you');
+  await p3.fill('input[placeholder="First name"]', 'Eli');
+  await p3.fill('input[placeholder="2014"]', '2014');
+  await p3.fill('input[placeholder="Dad"]', 'Dad');
+  await p3.fill('input[aria-label="Parent PIN"]', '7101');
+  await p3.fill('input[aria-label="Parent PIN again"]', '7101');
+  await p3.click('role=button[name="Done. Hand it over"]');
+  await p3.waitForSelector('text=your own phone');
+  await p3.click('role=button[name="Done. Hand it over"]');
+  await p3.waitForSelector('text=Hey Eli, this is yours');
+  await p3.click('role=button[name="Skip the tour"]');
+  await p3.waitForSelector('text=Take the tour');
+  await p3.click('role=button[name="Not now"]');
+  // A tired, short-sleep, a-little-sore day after an hour of real basketball: still the full strength workout.
+  await p3.click('role=button[name="Answer the questions"]');
+  await p3.waitForSelector('text=How are you today, Eli?');
+  await p3.click('text=+ Basketball');
+  await p3.click('[data-testid="effort"] >> text=Really playing');
+  await p3.click('role=button[name="Lots of running or jumping"]');
+  await p3.click('role=button[name="A little"]');
+  await p3.click('role=button[name="Creatine"]');
+  await p3.click('role=button[name="Multivitamin"]');
+  const video3 = p3.locator('[data-ask="game-video"]');
+  if (await video3.count()) await video3.getByRole('button', { name: /^There is no game video/ }).click();
+  await p3.click('role=button[name="Save my answers"]');
+  await p3.waitForSelector('text=You answered today');
+  await p3.waitForTimeout(400);
+  let t3 = await body3();
+  expect('a real game and a little sore: still a strength day', /Today is a strength day/.test(t3) && /Today: Strength A/.test(t3), true);
+  expect('basketball takes out jumps and sprints only', /Lots of running or jumping today, so no extra sprints or jumps\. Strength moves are still in\./.test(t3), true);
+  expect('green, not yellow', await p3.locator('.ready.green').count(), 1);
+  await p3.locator('[data-tour="ready"]').scrollIntoViewIfNeeded();
+  await p3.waitForTimeout(2600);
+  await shot(p3, '11_strength_day_after_basketball');
+  // He tries the Short gentle workout instead: the app says why not, lets him, and keeps strength on Today.
+  await p3.goto(URL + '#/workouts');
+  await p3.waitForSelector('text=Every exercise');
+  expect('Core and ankles is in the list of workouts', /Core and ankles/.test(await body3()), true);
+  await p3.click('text=Short gentle workout');
+  await p3.waitForSelector('text=The app picked something else today');
+  expect('the sheet says a different workout does not take its place', /Today is a strength day\. A different workout does not take its place\./.test(await body3()), true);
+  await p3.waitForTimeout(500);
+  await shot(p3, '12_picked_something_else_on_a_strength_day');
+  await p3.click('role=button[name="Do it anyway"]');
+  await p3.waitForURL(/\/workout\//);
+  await p3.waitForTimeout(400);
+  const total3 = await p3.locator('.progress-dots i').count();
+  for (let i = 0; i < total3; i++) {
+    const sets = p3.locator('.set-btn');
+    const n = await sets.count();
+    for (let k = 0; k < n; k++) {
+      const label = await sets.nth(k).innerText();
+      await sets.nth(k).click();
+      if (/s$/.test(label.split('\n')[1] || '')) await p3.click('role=button[name="Done early"]');
+      await p3.waitForTimeout(120);
+      const restSkip = p3.locator('role=button[name="I am ready"]');
+      if (await restSkip.count()) await restSkip.click();
+    }
+    if (i < total3 - 1) {
+      const moved = await p3.waitForFunction((n) => /·\s*(\d+) of /.test(document.body.innerText) && Number(document.body.innerText.match(/·\s*(\d+) of /)[1]) === n, i + 2, { timeout: 3000 }).then(() => true).catch(() => false);
+      if (!moved) await p3.click('text=/Next ›|Skip this one ›/');
+    }
+    await p3.waitForTimeout(250);
+  }
+  await p3.click('role=button[name="Finish workout"]');
+  await p3.waitForSelector('text=How was it?');
+  await p3.click('role=button[name="Easy"]');
+  await p3.click('role=button[name="Yes"]');
+  await p3.click('role=button[name="Save my workout"]');
+  await p3.waitForURL(/\/sessions\//);
+  await p3.goto(URL + '#/today');
+  await p3.waitForSelector('text=Hey Eli');
+  await p3.waitForTimeout(500);
+  t3 = await body3();
+  expect('the short one is marked done', /Short gentle workout done/.test(t3), true);
+  expect('and the strength workout is still there to do', /Today is a strength day, and the strength workout is not done yet\./.test(t3) && /Still to do today: Strength A/.test(t3), true);
+  expect('with a Start button', await p3.locator('role=button[name="Start"]').count(), 1);
+  await p3.locator('[data-tour="start"]').scrollIntoViewIfNeeded();
+  await shot(p3, '13_strength_still_to_do');
+  // Dad's page shows the strength day with no strength workout.
+  await p3.goto(URL + '#/settings');
+  await p3.click('role=button[name="Open Dad\'s page"]');
+  await p3.fill('input[aria-label="PIN"]', '7101');
+  await p3.click('role=button[name="Unlock"]');
+  await p3.waitForURL(/\/parent/);
+  await p3.waitForTimeout(600);
+  t3 = await body3();
+  expect('dad sees the strength day that is not done', await p3.locator('[data-owed]').count(), 1);
+  expect('in plain words', /Strength day\. The strength workout is not done yet\./.test(t3), true);
+  expect('and the count of strength workouts this week', /Strength workouts this week \(Strength A or B, finished\): 0 of 3 planned/.test(t3), true);
+  await p3.locator('[data-owed]').scrollIntoViewIfNeeded();
+  await shot(p3, '14_dad_sees_strength_not_done');
+  await ctx3.close();
 
   await browser.close();
   console.log(fails.length ? `\n${fails.length} FAILED\n` + fails.join('\n') : '\nALL PASSED');

@@ -42,7 +42,7 @@ export function WorkoutsPage() {
     const t = templates.find((x) => x.id === id);
     if (!t) return;
     if (readiness?.color === 'red' && id !== 'easy') { setConfirm('red'); return; }
-    if (readiness?.offer?.templateId !== id && t.kind !== 'foundations' && t.kind !== 'recovery' && t.kind !== 'light') setConfirm(id);
+    if (readiness?.offer?.templateId !== id && t.kind !== 'foundations' && (readiness?.offer?.kind === 'strength' || (t.kind !== 'recovery' && t.kind !== 'light'))) setConfirm(id);
     else startTemplate(id);
   };
 
@@ -93,9 +93,12 @@ export function WorkoutsPage() {
 
       {confirm === 'red' && <Sheet title="Not today" onClose={() => setConfirm(null)}><p>You said something hurts, you feel sick, or you are dizzy. So no workout today. Just breathing (two minutes of slow breathing) is the one thing to do, and it counts. Tell a parent how you feel. Tomorrow you can answer the questions again.</p></Sheet>}
       {confirm && confirm !== 'red' && (
-        <Sheet title="The app picked something else today" onClose={() => setConfirm(null)} footer={<><button className="btn" onClick={() => setConfirm(null)}>Do what the app picked</button><button className="btn primary" onClick={() => { const id = confirm; setConfirm(null); startTemplate(id); }}>Do it anyway</button></>}>
+        <Sheet title="The app picked something else today" onClose={() => setConfirm(null)} footer={readiness?.offer?.kind === 'strength'
+          ? <><button className="btn" onClick={() => { const id = confirm; setConfirm(null); startTemplate(id); }}>Do it anyway</button><button className="btn primary" onClick={() => { const id = readiness.offer.templateId; setConfirm(null); startTemplate(id); }}>Start {readiness.offer.name}</button></>
+          : <><button className="btn" onClick={() => setConfirm(null)}>Do what the app picked</button><button className="btn primary" onClick={() => { const id = confirm; setConfirm(null); startTemplate(id); }}>Do it anyway</button></>}>
           <p>Today the app picked <strong>{readiness?.offer?.name ?? 'Just breathing'}</strong>. Here is why:</p>
           <ul className="why">{readiness?.reasons.map((r, i) => <li key={i}>{r}</li>)}{readiness?.blockedWhy.map((r, i) => <li key={'b' + i}>{r}</li>)}</ul>
+          {readiness?.offer?.kind === 'strength' && <p><strong>Today is a strength day.</strong> A different workout does not take its place. If you do this one, {readiness.offer.name} is still on Today until you do it, and a parent can see a strength day with no strength workout.</p>}
           <p className="small muted">If you do it anyway, moves for a body part that needs a rest today will still be left out.</p>
         </Sheet>
       )}

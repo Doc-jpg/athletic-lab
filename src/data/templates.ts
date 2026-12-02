@@ -4,7 +4,7 @@
  */
 import type { WorkoutTemplate } from '../engine/types';
 
-export const TEMPLATES_VERSION = 4;
+export const TEMPLATES_VERSION = 5;
 const TS = '2026-11-02T00:00:00.000Z';
 
 const t = (x: Omit<WorkoutTemplate, 'source' | 'version' | 'createdAt' | 'updatedAt'>): WorkoutTemplate => ({ ...x, source: 'library', version: TEMPLATES_VERSION, createdAt: TS, updatedAt: TS });
@@ -109,11 +109,32 @@ export const LIBRARY_TEMPLATES: WorkoutTemplate[] = [
     ]
   }),
   t({
+    // 2026-12-01: the day between strength workouts after hard running and jumping. Real belly and back work, no jumping,
+    // with the ankle moves from 2026-11-17. This replaced the Short gentle workout on those days.
+    id: 'core',
+    name: 'Core and ankles',
+    kind: 'light',
+    minutes: 14,
+    summary: 'Planks, dead bugs, bird dogs and curl-ups for your belly and back, standing on one foot, and your ankle moves. No jumping. About 14 minutes. For the day between strength workouts when you already ran and jumped a lot.',
+    items: [
+      { exerciseId: 'wu-march', dose: { sets: 1, seconds: 45 } },
+      { exerciseId: 'mob-anklecircle', dose: { sets: 1, reps: 10, perSide: true } },
+      { exerciseId: 'mob-ankle', dose: { sets: 1, reps: 8, perSide: true } },
+      { exerciseId: 'core-plank-knees', dose: { sets: 2, seconds: 15 } },
+      { exerciseId: 'core-deadbug', dose: { sets: 2, reps: 6, perSide: true } },
+      { exerciseId: 'core-sideplank-knees', dose: { sets: 2, seconds: 10, perSide: true } },
+      { exerciseId: 'core-birddog', dose: { sets: 2, reps: 6, perSide: true } },
+      { exerciseId: 'core-curlup', dose: { sets: 2, reps: 6 } },
+      { exerciseId: 'bal-single', dose: { sets: 2, seconds: 20, perSide: true } },
+      { exerciseId: 'mob-calf', dose: { sets: 1, seconds: 20, perSide: true } }
+    ]
+  }),
+  t({
     id: 'light',
     name: 'Short gentle workout',
     kind: 'light',
     minutes: 12,
-    summary: 'Ankles and calves, stretching, easy belly and back moves, and balance. About 12 minutes. For days when you already played a fair amount of sport, or you are a little tired.',
+    summary: 'Ankles and calves, stretching, easy belly and back moves, and balance. About 12 minutes. Only for a huge sport day: a tournament, two games, or a game and a hard practice.',
     items: [
       { exerciseId: 'mob-breathe', dose: { sets: 1, reps: 6 } },
       { exerciseId: 'mob-catcow', dose: { sets: 1, reps: 6 } },

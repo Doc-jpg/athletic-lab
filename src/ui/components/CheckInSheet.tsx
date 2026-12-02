@@ -66,7 +66,7 @@ export function SportCard({ draft, onChange, onRemove }: { draft: SportDraft; on
         {draft.sport === 'baseball' && <button className={`chip sm ${draft.heavyThrowing ? 'on' : ''}`} onClick={() => set({ heavyThrowing: !draft.heavyThrowing })}>Lots of throwing</button>}
         {draft.sport === 'baseball' && <button className={`chip sm ${draft.pitched ? 'on' : ''}`} onClick={() => set({ pitched: !draft.pitched, heavyThrowing: !draft.pitched ? true : draft.heavyThrowing })}>Pitched</button>}
         <button className={`chip sm ${draft.heavyRunning ? 'on' : ''}`} onClick={() => set({ heavyRunning: !draft.heavyRunning })}>Lots of running or jumping</button>
-        <button className={`chip sm ${draft.tournament ? 'on' : ''}`} onClick={() => set({ tournament: !draft.tournament })}>Tournament or all-day games</button>
+        <button className={`chip sm ${draft.tournament ? 'on' : ''}`} onClick={() => set({ tournament: !draft.tournament })}>Tournament, or two games or more today</button>
       </div>
       {draft.pitched && (
         <div className="field mt"><label>Pitch count (if you know it)</label><input className="input" inputMode="numeric" placeholder="for example 42" value={draft.pitchCount ?? ''} onChange={(e) => set({ pitchCount: e.target.value ? parseInt(e.target.value.replace(/\D/g, ''), 10) || undefined : undefined })} /></div>

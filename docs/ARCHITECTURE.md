@@ -26,7 +26,7 @@ Pure function. Inputs: the day, the check-in, every sports log and session in re
 2. Red (pain, sick, dizzy): return at once with no offer, Foundations off, and parent alerts.
 3. Orange: tournament, day load 6 or more, two activities adding to 4 or more, energy "wiped out", very sore, or load ratio 1.5 or more. Offer: Recovery; Foundations optional.
 4. Yellow: day load 3 to 5, heavy day yesterday, low energy, sleep 2 or less, a little sore, six active days in a row, or load ratio 1.3 or more. Offer: Light day, reduced (one set each).
-5. Green: the planned strength session unless strength was inside 48 hours or the weekly cap is reached (then Athletic coordination), and coordination becomes Light day if legs are blocked.
+5. Since v0.14.0 (2026-12-01) strength is the default: see the header of `src/engine/readiness.ts` and the 2026-12-01 entry in DECISIONS.md. A strength day is any day with a full day off since the last `strength` session and fewer than the weekly number in the six days before. Only `isHugeDay` (tournament chip or day load 12+) replaces it with the Short gentle workout. The day between is `nextBetweenTemplate` (Quick feet, Shortstop Movement) or Core and ankles when jumps are blocked.
 
 Every branch appends a plain-words reason. Alerts become `flags` for the parent dashboard.
 

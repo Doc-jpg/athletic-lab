@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { LIBRARY_EXERCISES, EXERCISE_BY_ID } from '../src/data/exercises';
 import { LIBRARY_TEMPLATES, TEMPLATE_BY_ID } from '../src/data/templates';
 import { assessReadiness } from '../src/engine/readiness';
-import { buildSession, decideDose, nextStrengthTemplate, estimateMinutes } from '../src/engine/program';
+import { buildSession, decideDose, nextStrengthTemplate, nextBetweenTemplate, estimateMinutes } from '../src/engine/program';
 import type { Athlete, ExerciseStatus, Session, SessionItem, SportsLog, Exercise } from '../src/engine/types';
 import { addDays } from '../src/engine/types';
 
@@ -66,10 +66,15 @@ describe('Shortstop Movement: library gates', () => {
 
 describe('Shortstop Movement: readiness, rotation, building and progression', () => {
   const base = { day: DAY, athlete, exercises, sessions: [] as Session[], by: 'athlete' as const, statuses: new Map<string, ExerciseStatus>() };
-  const greenPlanned = assessReadiness({ day: DAY, checkIn: fine, logs: [], sessions: [], settings, planned: { kind: 'movement', templateId: 'shortstop', name: 'Shortstop Movement' } });
+  const SHORTSTOP = { kind: 'movement' as const, templateId: 'shortstop', name: 'Shortstop Movement' };
+  const STRENGTH = { kind: 'strength' as const, templateId: 'strength-b', name: 'Strength B' };
+  const strengthYesterday = doneSession(addDays(DAY, -1), 'strength-a', 'strength');
+  // 2026-12-01: Shortstop Movement belongs to the day between strength workouts.
+  const greenPlanned = assessReadiness({ day: DAY, checkIn: fine, logs: [], sessions: [strengthYesterday], settings, planned: STRENGTH, between: SHORTSTOP });
 
-  it('on a green day the full session builds, about 25 to 30 minutes', () => {
+  it('on the day between strength workouts the full session builds, about 25 to 30 minutes', () => {
     expect(greenPlanned.offer?.templateId).toBe('shortstop');
+    expect(greenPlanned.headline).toBe('Shortstop Movement today');
     const { session } = buildSession(TEMPLATE_BY_ID['shortstop'], greenPlanned, base);
     const ids = session.items.map((i) => i.exerciseId);
     expect(ids).toEqual(expect.arrayContaining(SS));
@@ -79,32 +84,44 @@ describe('Shortstop Movement: readiness, rotation, building and progression', ()
     expect(session.kind).toBe('movement');
   });
 
-  it('hard basketball day with lots of running: Shortstop Movement gives way to a strength workout, and even a forced session has no bound, hop, sprint or leg items', () => {
-    const r = assessReadiness({ day: DAY, checkIn: fine, logs: [log({ heavyRunning: true })], sessions: [], settings, planned: { kind: 'movement', templateId: 'shortstop', name: 'Shortstop Movement' } });
+  it('it never takes a strength day: with no strength workout in two days, the offer is strength even when Shortstop Movement is next for the day between', () => {
+    const r = assessReadiness({ day: DAY, checkIn: fine, logs: [], sessions: [], settings, planned: STRENGTH, between: SHORTSTOP });
+    expect(r.offer).toMatchObject({ templateId: 'strength-b', reduced: false });
+  });
+
+  it('hard basketball on the day between: Core and ankles instead, and a Shortstop session he picks anyway has no bound, hop or sprint items', () => {
+    const r = assessReadiness({ day: DAY, checkIn: fine, logs: [log({ heavyRunning: true })], sessions: [strengthYesterday], settings, planned: STRENGTH, between: SHORTSTOP });
     expect(r.color).toBe('green');
-    expect(r.offer).toMatchObject({ templateId: 'strength-a', reduced: false });
-    expect(r.reasons.join(' ')).toMatch(/Strength A instead of Shortstop Movement/);
+    expect(r.offer).toMatchObject({ templateId: 'core', reduced: false });
+    expect(r.reasons.join(' ')).toMatch(/Core and ankles instead of Shortstop Movement/);
     const { session } = buildSession(TEMPLATE_BY_ID['shortstop'], r, base);
     const ids = session.items.map((i) => i.exerciseId);
     expect(ids).not.toContain('ss-skater');
     expect(ids).not.toContain('ss-ready');
     expect(ids).not.toContain('ss-crossover');
-    for (const id of ids) expect(exercises.get(id)!.loadTags.some((t) => t === 'legs' || t === 'jump' || t === 'sprint'), id).toBe(false);
+    for (const id of ids) expect(exercises.get(id)!.loadTags.some((t) => t === 'jump' || t === 'sprint'), id).toBe(false);
     expect(ids).toContain('ss-ninety');
+    expect(ids).toContain('ss-latlunge');
   });
 
-  it('an hour of real basketball with lots of jumping: still a green day, but the legs are blocked, so Shortstop Movement becomes a strength workout', () => {
-    const r = assessReadiness({ day: DAY, checkIn: fine, logs: [log({ duration: 'medium', intensity: 'medium', heavyRunning: true })], sessions: [], settings, planned: { kind: 'movement', templateId: 'shortstop', name: 'Shortstop Movement' } });
-    expect(r.color).toBe('green');
-    expect(r.blocked).toContain('legs');
-    expect(r.offer?.templateId).toBe('strength-a');
+  it('Core and ankles builds as written: ten moves, no jumps, sprints or hard leg moves, about 14 minutes', () => {
+    const r = assessReadiness({ day: DAY, checkIn: fine, logs: [log({})], sessions: [strengthYesterday], settings, planned: STRENGTH });
+    expect(r.offer.templateId).toBe('core');
+    const t = TEMPLATE_BY_ID['core'];
+    const { session } = buildSession(t, r, base);
+    expect(session.items.map((i) => i.exerciseId)).toEqual(t.items.map((i) => i.exerciseId));
+    expect(session.items.length).toBe(10);
+    for (const i of session.items) expect(exercises.get(i.exerciseId)!.loadTags.some((x) => x === 'jump' || x === 'sprint' || x === 'legs'), i.exerciseId).toBe(false);
+    expect(session.items.filter((i) => exercises.get(i.exerciseId)!.area === 'core').length).toBeGreaterThanOrEqual(5);
+    const min = estimateMinutes(session.items);
+    expect(min).toBeGreaterThanOrEqual(10);
+    expect(min).toBeLessThanOrEqual(18);
   });
 
-  it('yellow day (short sleep): one set each and the bound and hop are out', () => {
-    const r = assessReadiness({ day: DAY, checkIn: { ...fine, sleep: 2 }, logs: [], sessions: [], settings, planned: { kind: 'movement', templateId: 'shortstop', name: 'Shortstop Movement' } });
-    expect(r.color).toBe('yellow');
-    expect(r.offer?.reduced).toBe(true);
-    const { session } = buildSession(TEMPLATE_BY_ID['shortstop'], r, base);
+  it('a shorter day (a huge sport day, with Shortstop picked anyway): one set each and the bound and hop are out', () => {
+    const r = assessReadiness({ day: DAY, checkIn: fine, logs: [], sessions: [strengthYesterday], settings, planned: STRENGTH, between: SHORTSTOP });
+    const shorter = { ...r, offer: { ...r.offer, reduced: true } };
+    const { session } = buildSession(TEMPLATE_BY_ID['shortstop'], shorter, base);
     expect(session.items.every((i) => i.planned.sets === 1)).toBe(true);
     const ids = session.items.map((i) => i.exerciseId);
     expect(ids).not.toContain('ss-skater');
@@ -117,31 +134,35 @@ describe('Shortstop Movement: readiness, rotation, building and progression', ()
     expect(r.offer.templateId).toBe('easy');
   });
 
-  it('rotation: A, Shortstop, B, Shortstop, A', () => {
+  it('2026-12-01 rotation: Strength A and B take turns, and Shortstop Movement never takes a strength turn', () => {
     const T = LIBRARY_TEMPLATES;
     expect(nextStrengthTemplate([], T).id).toBe('strength-a');
     const a = doneSession('2026-11-24', 'strength-a', 'strength');
-    expect(nextStrengthTemplate([a], T).id).toBe('shortstop');
-    const m1 = doneSession('2026-11-26', 'shortstop', 'movement');
+    expect(nextStrengthTemplate([a], T).id).toBe('strength-b');
+    const m1 = doneSession('2026-11-25', 'shortstop', 'movement');
     expect(nextStrengthTemplate([a, m1], T).id).toBe('strength-b');
-    const b = doneSession('2026-11-28', 'strength-b', 'strength');
-    expect(nextStrengthTemplate([a, m1, b], T).id).toBe('shortstop');
-    const m2 = doneSession('2026-11-30', 'shortstop', 'movement');
-    expect(nextStrengthTemplate([a, m1, b, m2], T).id).toBe('strength-a');
+    const b = doneSession('2026-11-26', 'strength-b', 'strength');
+    expect(nextStrengthTemplate([a, m1, b], T).id).toBe('strength-a');
   });
 
-  it('counts toward the 48-hour rule and the weekly cap like a strength day', () => {
+  it('the days between: Quick feet and Shortstop Movement take turns', () => {
+    const T = LIBRARY_TEMPLATES;
+    expect(nextBetweenTemplate([], T)?.id).toBe('coordination');
+    const q = doneSession('2026-11-25', 'coordination', 'coordination');
+    expect(nextBetweenTemplate([q], T)?.id).toBe('shortstop');
+    const m = doneSession('2026-11-27', 'shortstop', 'movement');
+    expect(nextBetweenTemplate([q, m], T)?.id).toBe('coordination');
+    // Strength and Core and ankles days in the middle do not change whose turn it is.
+    expect(nextBetweenTemplate([q, doneSession('2026-11-26', 'strength-a', 'strength'), doneSession('2026-11-27', 'core', 'light')], T)?.id).toBe('shortstop');
+  });
+
+  it('it does not count toward the day between or the weekly number', () => {
     const yesterday = doneSession(addDays(DAY, -1), 'shortstop', 'movement');
-    const r = assessReadiness({ day: DAY, checkIn: fine, logs: [], sessions: [yesterday], settings, planned: { kind: 'strength', templateId: 'strength-b', name: 'Strength B' } });
-    expect(r.offer?.templateId).toBe('coordination');
-    expect(r.reasons.join(' ')).toMatch(/Shortstop Movement was yesterday/);
-    const strengthYesterday = doneSession(addDays(DAY, -1), 'strength-a', 'strength');
-    const r2 = assessReadiness({ day: DAY, checkIn: fine, logs: [], sessions: [strengthYesterday], settings, planned: { kind: 'movement', templateId: 'shortstop', name: 'Shortstop Movement' } });
-    expect(r2.offer?.templateId).toBe('coordination');
-    const week = [doneSession(addDays(DAY, -2), 'strength-a', 'strength'), doneSession(addDays(DAY, -4), 'shortstop', 'movement'), doneSession(addDays(DAY, -6), 'strength-b', 'strength')];
-    const r3 = assessReadiness({ day: DAY, checkIn: fine, logs: [], sessions: week, settings, planned: { kind: 'movement', templateId: 'shortstop', name: 'Shortstop Movement' } });
-    expect(r3.offer?.templateId).toBe('coordination');
-    expect(r3.reasons.join(' ')).toMatch(/3 strength or Shortstop workouts/);
+    const r = assessReadiness({ day: DAY, checkIn: fine, logs: [], sessions: [yesterday], settings, planned: STRENGTH });
+    expect(r.offer?.templateId).toBe('strength-b');
+    const week = [doneSession(addDays(DAY, -2), 'strength-a', 'strength'), doneSession(addDays(DAY, -3), 'shortstop', 'movement'), doneSession(addDays(DAY, -4), 'strength-b', 'strength'), doneSession(addDays(DAY, -5), 'shortstop', 'movement')];
+    const r3 = assessReadiness({ day: DAY, checkIn: fine, logs: [], sessions: week, settings, planned: STRENGTH });
+    expect(r3.offer?.templateId).toBe('strength-b');
   });
 
   it('progression: learn phase holds; two easy sessions add two reps to the crossover, never automatic beyond that; growth spurt holds', () => {

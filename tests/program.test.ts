@@ -127,14 +127,22 @@ describe('session building from a template', () => {
     for (const id of ids) expect(exercises.get(id)!.loadTags.some((t) => t === 'arm' || t === 'shoulder')).toBe(false);
   });
 
-  it('acceptance 3 in a session: a hard basketball day with lots of running still gives strength, the leg moves are swapped out, and a forced coordination session has no legs/jump/sprint items', () => {
+  it('acceptance 3 in a session: a hard basketball day with lots of running still gives the whole strength workout, leg strength included, and a Quick feet session he picks anyway has no jump or sprint items', () => {
     const r = assessReadiness({ day: DAY, checkIn: fine, logs: [{ id: 'l', day: DAY, ts: '', sport: 'basketball', duration: 'long', intensity: 'hard', heavyRunning: true, by: 'athlete' }], sessions: [], settings });
+    expect(r.offer).toMatchObject({ kind: 'strength', reduced: false });
+    const built = buildSession(TEMPLATE_BY_ID['strength-a'], r, { ...base, statuses: new Map() });
+    expect(built.session.items.map((i) => i.exerciseId)).toEqual(TEMPLATE_BY_ID['strength-a'].items.map((i) => i.exerciseId));
+    for (const it of built.session.items) expect(exercises.get(it.exerciseId)!.loadTags.some((t) => t === 'jump' || t === 'sprint')).toBe(false);
+    const { session } = buildSession(TEMPLATE_BY_ID['coordination'], r, { ...base, statuses: new Map() });
+    for (const it of session.items) expect(exercises.get(it.exerciseId)!.loadTags.some((t) => t === 'jump' || t === 'sprint')).toBe(false);
+  });
+
+  it('the day after a tournament or two games: still a strength day, with the hard leg moves swapped out', () => {
+    const r = assessReadiness({ day: DAY, checkIn: fine, logs: [{ id: 'l', day: addDays(DAY, -1), ts: '', sport: 'baseball', duration: 'long', intensity: 'hard', tournament: true, by: 'athlete' }], sessions: [], settings });
     expect(r.offer).toMatchObject({ kind: 'strength', reduced: false });
     const built = buildSession(TEMPLATE_BY_ID['strength-a'], r, { ...base, statuses: new Map() });
     expect(built.session.items.length).toBeGreaterThanOrEqual(6);
     for (const it of built.session.items) expect(exercises.get(it.exerciseId)!.loadTags.some((t) => t === 'legs' || t === 'jump' || t === 'sprint')).toBe(false);
-    const { session } = buildSession(TEMPLATE_BY_ID['coordination'], r, { ...base, statuses: new Map() });
-    for (const it of session.items) expect(exercises.get(it.exerciseId)!.loadTags.some((t) => t === 'legs' || t === 'jump' || t === 'sprint')).toBe(false);
   });
 
   it('a parent can turn an exercise off', () => {
@@ -144,12 +152,12 @@ describe('session building from a template', () => {
     expect(changes.join(' ')).toMatch(/turned it off/);
   });
 
-  it('A and B alternate with Shortstop Movement between them', () => {
+  it('A and B take turns; Shortstop Movement does not take a turn', () => {
     expect(nextStrengthTemplate([], LIBRARY_TEMPLATES).id).toBe('strength-a');
-    expect(nextStrengthTemplate([doneSession(DAY, 'strength-a', [])], LIBRARY_TEMPLATES).id).toBe('shortstop');
+    expect(nextStrengthTemplate([doneSession(DAY, 'strength-a', [])], LIBRARY_TEMPLATES).id).toBe('strength-b');
     const m = { ...doneSession(addDays(DAY, 2), 'shortstop', []), kind: 'movement' as const };
     expect(nextStrengthTemplate([doneSession(DAY, 'strength-a', []), m], LIBRARY_TEMPLATES).id).toBe('strength-b');
-    expect(nextStrengthTemplate([doneSession(DAY, 'strength-b', []), { ...m, day: addDays(DAY, 2) }], LIBRARY_TEMPLATES).id).toBe('strength-a');
+    expect(nextStrengthTemplate([doneSession(DAY, 'strength-b', []), m], LIBRARY_TEMPLATES).id).toBe('strength-a');
   });
 
   it('starter sessions are about the length the prompt asked for', () => {
