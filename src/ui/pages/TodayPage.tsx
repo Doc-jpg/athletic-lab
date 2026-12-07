@@ -36,7 +36,7 @@ export function TodayPage() {
 
   const checkIn = checkIns.find((c) => c.day === day);
   const todayLogs = logs.filter((l) => l.day === day);
-  const ctx: TodayContext | undefined = useMemo(() => (athlete ? { day, athlete, checkIn, logs, sessions, templates, exercises, statuses, strengthDaysPerWeek: settings.strengthDaysPerWeek } : undefined), [day, athlete, checkIn, logs, sessions, templates, exercises, statuses, settings.strengthDaysPerWeek]);
+  const ctx: TodayContext | undefined = useMemo(() => (athlete ? { day, athlete, checkIn, logs, sessions, templates, exercises, statuses, strengthDaysPerWeek: settings.strengthDaysPerWeek, holdJumps: settings.holdJumps } : undefined), [day, athlete, checkIn, logs, sessions, templates, exercises, statuses, settings.strengthDaysPerWeek, settings.holdJumps]);
   const readiness = useMemo(() => (ctx && templates.length ? readinessFor(ctx) : undefined), [ctx, templates.length]);
   const todaySessions = sessions.filter((s) => s.day === day);
   const openSession = todaySessions.find((s) => (s.status === 'planned' || s.status === 'in_progress') && s.kind !== 'foundations');

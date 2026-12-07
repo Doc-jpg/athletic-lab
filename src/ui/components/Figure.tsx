@@ -11,7 +11,8 @@ import type { Pose } from '../../engine/types';
 type P = [number, number];
 interface Frame {
   head: P; neck: P; hip: P;
-  legs: Array<{ knee: P; foot: P }>;
+  /** `toe` draws the foot itself (heel at `foot`, toes at `toe`) for the few moves where the foot is the whole point. */
+  legs: Array<{ knee: P; foot: P; toe?: P }>;
   arms: Array<{ elbow: P; hand: P }>;
 }
 interface Joints extends Frame {
@@ -56,6 +57,12 @@ const POSES: Record<Pose, Joints> = {
   anklecircle: { head: [58, 20], neck: [58, 30], hip: [64, 58], legs: [{ knee: [44, 60], foot: [30, 70] }, { knee: [48, 62], foot: [48, 90] }], arms: [{ elbow: [56, 44], hand: [50, 56] }], prop: 'chair', arrow: { from: [22, 76], to: [22, 64] }, caption: 'Slow circles with your toes', secs: 1.2, to: { head: [58, 20], neck: [58, 30], hip: [64, 58], legs: [{ knee: [44, 60], foot: [32, 78] }, { knee: [48, 62], foot: [48, 90] }], arms: [{ elbow: [56, 44], hand: [50, 56] }] } },
   // Hands on the wall, back leg straight, back heel on the floor. A hold, so it stays still.
   calfstretch: { head: [54, 18], neck: [56, 28], hip: [48, 56], legs: [{ knee: [64, 68], foot: [62, 90] }, { knee: [36, 73], foot: [24, 90] }], arms: [{ elbow: [70, 34], hand: [84, 34] }], prop: 'wall', arrow: { from: [24, 78], to: [24, 88] }, caption: 'Back heel down, back knee straight' },
+  // Quick little hops: standing tall, hands on hips, feet leave the floor by a little. Fast, so a short cycle.
+  pogo: { head: [50, 18], neck: [50, 28], hip: [50, 58], legs: [{ knee: [46, 74], foot: [45, 91] }, { knee: [54, 74], foot: [55, 91] }], arms: [{ elbow: [36, 44], hand: [47, 56] }, { elbow: [64, 44], hand: [53, 56] }], prop: 'floor', arrow: { from: [74, 88], to: [74, 78] }, caption: 'Small and quick, not high', secs: 0.22, to: { head: [50, 11], neck: [50, 21], hip: [50, 51], legs: [{ knee: [46, 67], foot: [45, 84] }, { knee: [54, 67], foot: [55, 84] }], arms: [{ elbow: [36, 37], hand: [47, 49] }, { elbow: [64, 37], hand: [53, 49] }] } },
+  // Calf raise with bent knees: facing the wall, knees stay bent, heels go up and down. The foot is drawn so the heel can be seen leaving the floor.
+  calfbent: { head: [54, 15], neck: [54, 25], hip: [50, 54], legs: [{ knee: [58, 69], foot: [50, 84], toe: [60, 91] }], arms: [{ elbow: [67, 37], hand: [82, 35] }], prop: 'wall', arrow: { from: [42, 91], to: [42, 81] }, caption: 'Knees stay a little bent. Heels up, then down slow', to: { head: [54, 21], neck: [54, 31], hip: [50, 60], legs: [{ knee: [58, 75], foot: [50, 91], toe: [60, 91] }], arms: [{ elbow: [67, 42], hand: [82, 39] }] } },
+  // Toe lifts: back on the wall, feet one step out, heels stay down and the front of the foot lifts.
+  toeraise: { head: [78, 16], neck: [80, 26], hip: [81, 56], legs: [{ knee: [71, 73], foot: [61, 91], toe: [51, 83] }], arms: [{ elbow: [77, 42], hand: [73, 55] }], prop: 'wall', arrow: { from: [44, 91], to: [44, 81] }, caption: 'Heels down, toes up', to: { head: [78, 16], neck: [80, 26], hip: [81, 56], legs: [{ knee: [71, 73], foot: [61, 91], toe: [50, 91] }], arms: [{ elbow: [77, 42], hand: [73, 55] }] } },
   hamstring: { head: [18, 42], neck: [26, 48], hip: [50, 74], legs: [{ knee: [70, 74], foot: [92, 74] }, { knee: [60, 60], foot: [64, 74] }], arms: [{ elbow: [42, 62], hand: [60, 66] }], prop: 'floor', caption: 'Long back, mild stretch' },
   shoulder: { head: [50, 14], neck: [50, 24], hip: [50, 54], legs: [{ knee: [46, 72], foot: [44, 90] }, { knee: [56, 72], foot: [58, 90] }], arms: [{ elbow: [62, 10], hand: [56, 2] }, { elbow: [40, 44], hand: [48, 36] }], caption: 'Reach over and behind, gently' },
   breathe: { head: [14, 60], neck: [24, 62], hip: [52, 66], legs: [{ knee: [66, 52], foot: [80, 80] }], arms: [{ elbow: [34, 72], hand: [44, 60] }], prop: 'floor', caption: 'Belly rises on the breath in' , to: { head: [14, 60], neck: [24, 62], hip: [52, 66], legs: [{ knee: [66, 52], foot: [80, 80] }], arms: [{ elbow: [34, 70], hand: [44, 56] }] }, secs: 1.8 },
@@ -94,7 +101,7 @@ function lerp(a: P, b: P, t: number): P { return [a[0] + (b[0] - a[0]) * t, a[1]
 function blend(a: Frame, b: Frame, t: number): Frame {
   return {
     head: lerp(a.head, b.head, t), neck: lerp(a.neck, b.neck, t), hip: lerp(a.hip, b.hip, t),
-    legs: a.legs.map((l, i) => ({ knee: lerp(l.knee, (b.legs[i] ?? l).knee, t), foot: lerp(l.foot, (b.legs[i] ?? l).foot, t) })),
+    legs: a.legs.map((l, i) => ({ knee: lerp(l.knee, (b.legs[i] ?? l).knee, t), foot: lerp(l.foot, (b.legs[i] ?? l).foot, t), toe: l.toe ? lerp(l.toe, (b.legs[i] ?? l).toe ?? l.toe, t) : undefined })),
     arms: a.arms.map((x, i) => ({ elbow: lerp(x.elbow, (b.arms[i] ?? x).elbow, t), hand: lerp(x.hand, (b.arms[i] ?? x).hand, t) }))
   };
 }
@@ -138,7 +145,7 @@ export function Figure({ pose, caption = true }: { pose: Pose; caption?: boolean
         <Prop kind={j.prop} />
         <g stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" fill="none">
           <path d={`M${pt(f.neck)} L${pt(f.hip)}`} />
-          {f.legs.map((l, i) => <path key={'l' + i} d={`M${pt(f.hip)} L${pt(l.knee)} L${pt(l.foot)}`} />)}
+          {f.legs.map((l, i) => <path key={'l' + i} d={`M${pt(f.hip)} L${pt(l.knee)} L${pt(l.foot)}${l.toe ? ` L${pt(l.toe)}` : ''}`} />)}
           {f.arms.map((a, i) => <path key={'a' + i} d={`M${pt(f.neck)} L${pt(a.elbow)} L${pt(a.hand)}`} />)}
         </g>
         <circle cx={f.head[0]} cy={f.head[1]} r="6" fill="currentColor" />

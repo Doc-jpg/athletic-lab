@@ -138,3 +138,62 @@ describe('ankle work on the days with no strength workout (v0.11.0)', () => {
     expect(secs('light') / 60).toBeLessThanOrEqual(12.5);
   });
 });
+
+describe('faster and stronger ankles on strength days (v0.15.0, 2026-12-06)', () => {
+  const ids = (id: string) => LIBRARY_TEMPLATES.find((t) => t.id === id)!.items.map((i) => i.exerciseId);
+  const FAST = ['pl-pogo', 'ath-landing', 'ath-accel'];
+  const ANKLE_STRENGTH = ['lo-calfraise', 'lo-calfraise-bent', 'lo-toeraise'];
+
+  it('both strength workouts start fast: quick little hops right after the warm-up, then landings (A) or sprint starts (B), before any strength move', () => {
+    for (const [t, second] of [['strength-a', 'ath-landing'], ['strength-b', 'ath-accel']] as const) {
+      const list = ids(t);
+      const firstWork = list.findIndex((id) => EXERCISE_BY_ID[id].area !== 'warmup' && id !== 'up-scapslide');
+      expect(list[firstWork], t).toBe('pl-pogo');
+      expect(list[firstWork + 1], t).toBe(second);
+      const firstStrength = list.findIndex((id) => EXERCISE_BY_ID[id].area === 'lower' || EXERCISE_BY_ID[id].area === 'upper' && id !== 'up-scapslide');
+      expect(firstStrength, t).toBeGreaterThan(firstWork + 1);
+    }
+  });
+
+  it('both strength workouts have two ankle strength moves: a calf raise and the toe lifts', () => {
+    expect(ids('strength-a').filter((id) => ANKLE_STRENGTH.includes(id))).toEqual(['lo-calfraise', 'lo-toeraise']);
+    expect(ids('strength-b').filter((id) => ANKLE_STRENGTH.includes(id))).toEqual(['lo-calfraise-bent', 'lo-toeraise']);
+  });
+
+  it('the fast moves are tagged jump or sprint, so a hard basketball day, a shorter day and a parent hold all take them out', () => {
+    for (const id of FAST) expect(EXERCISE_BY_ID[id].loadTags.some((t) => t === 'jump' || t === 'sprint'), id).toBe(true);
+  });
+
+  it('the ankle strength moves are not jumping or sprinting, so a basketball day never takes them out', () => {
+    for (const id of ANKLE_STRENGTH) expect(EXERCISE_BY_ID[id].loadTags.some((t) => t === 'jump' || t === 'sprint'), id).toBe(false);
+    expect(EXERCISE_BY_ID['lo-toeraise'].loadTags).toEqual([]);
+  });
+
+  it('jump work stays inside the written range: 1 to 3 rounds of 3 to 6, start and cap', () => {
+    for (const id of ['pl-pogo', 'ath-landing']) {
+      const e = EXERCISE_BY_ID[id];
+      for (const d of [e.defaultDose, e.maxDose!]) {
+        expect(d.sets, id).toBeLessThanOrEqual(3);
+        expect(d.reps, id).toBeGreaterThanOrEqual(3);
+        expect(d.reps, id).toBeLessThanOrEqual(6);
+      }
+    }
+    for (const t of ['strength-a', 'strength-b']) {
+      const it = LIBRARY_TEMPLATES.find((x) => x.id === t)!.items.find((i) => i.exerciseId === 'pl-pogo')!;
+      expect(it.dose).toEqual({ sets: 2, reps: 6 });
+    }
+  });
+
+  it('every new move says to skip it when the ankle hurts, and the calf raise leads to the one-leg version', () => {
+    for (const id of ['pl-pogo', 'lo-calfraise-bent', 'lo-toeraise']) expect(EXERCISE_BY_ID[id].skipIf.join(' '), id).toMatch(/Ankle/);
+    expect(EXERCISE_BY_ID['lo-calfraise'].harder).toBe('lo-calfraise-single');
+  });
+
+  it('the strength workouts are still under half an hour', () => {
+    const secs = (id: string) => LIBRARY_TEMPLATES.find((t) => t.id === id)!.items.reduce((n, it) => n + ((it.dose.seconds ?? (it.dose.reps ?? 8) * 3) * (it.dose.perSide ? 2 : 1) + 30) * it.dose.sets, 0);
+    for (const id of ['strength-a', 'strength-b']) {
+      expect(secs(id) / 60, id).toBeLessThanOrEqual(28);
+      expect(Math.abs(secs(id) / 60 - LIBRARY_TEMPLATES.find((t) => t.id === id)!.minutes), id).toBeLessThanOrEqual(4);
+    }
+  });
+});

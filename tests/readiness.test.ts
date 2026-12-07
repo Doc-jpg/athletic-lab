@@ -301,4 +301,23 @@ describe('readiness engine', () => {
     const r = assessReadiness({ day: DAY, checkIn: fine, logs: [], sessions: [], settings });
     expect(JSON.stringify(r)).not.toMatch(/cleared|medical clearance/i);
   });
+
+  it('2026-12-06: a parent hold takes hops, jumps and sprints out and nothing else', () => {
+    const plan = { kind: 'strength' as const, templateId: 'strength-a', name: 'Strength A' };
+    const held = { ...settings, holdJumps: true };
+    const r = assessReadiness({ day: DAY, checkIn: fine, logs: [], sessions: [], settings: held, planned: plan });
+    expect(r.color).toBe('green');
+    expect(r.offer).toMatchObject({ templateId: 'strength-a', reduced: false });
+    expect(r.blocked.sort()).toEqual(['jump', 'sprint']);
+    expect(r.jumpsHeld).toBe(true);
+    expect(r.blockedWhy.join(' ')).toMatch(/A parent turned off hops, jumps and sprints for now/);
+    // The day between is Core and ankles, and it says why.
+    const between = assessReadiness({ day: DAY, checkIn: fine, logs: [], sessions: [strengthDone(addDays(DAY, -1))], settings: held, planned: plan });
+    expect(between.offer.templateId).toBe('core');
+    expect(between.reasons.join(' ')).toMatch(/Hops, jumps and sprints are turned off for now, so it is Core and ankles instead of Quick feet/);
+    // Off (the normal setting): nothing is held.
+    const off = assessReadiness({ day: DAY, checkIn: fine, logs: [], sessions: [], settings, planned: plan });
+    expect(off.blocked).toEqual([]);
+    expect(off.jumpsHeld).toBe(false);
+  });
 });

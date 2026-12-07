@@ -91,6 +91,8 @@ export interface Settings {
   reminders: Reminders;
   /** Strength sessions per week the parent allows (2 or 3). */
   strengthDaysPerWeek: 2 | 3;
+  /** A parent's hold on every hop, jump and sprint (for example while an ankle is being looked at). Missing means not held. Per device, like every setting. */
+  holdJumps?: boolean;
   /** Ask about the basketball game video during basketball season. Missing means asked. Per device, like every setting. */
   askGameVideo?: boolean;
   tourSeenAt?: Iso;
@@ -142,7 +144,7 @@ export type Load = 'body' | 'db5' | 'db10';
 /** Which part of the body an exercise loads; the readiness engine blocks tags by the day's sport. */
 export type LoadTag = 'arm' | 'shoulder' | 'legs' | 'jump' | 'sprint' | 'rotation' | 'core' | 'spine';
 export type Equipment = 'none' | 'chair' | 'step' | 'wall' | 'dumbbell' | 'floor' | 'ball' | 'cone';
-export type Pose = 'squat' | 'chairsquat' | 'splitsquat' | 'stepup' | 'bridge' | 'calfraise' | 'wallpush' | 'inclinepush' | 'pushup' | 'row' | 'curl' | 'scap' | 'deadbug' | 'birddog' | 'sideplank' | 'plank' | 'curlup' | 'rotation' | 'antirotation' | 'balance' | 'heeltoe' | 'crossbody' | 'lateral' | 'reaction' | 'ankle' | 'hip' | 'thoracic' | 'hamstring' | 'shoulder' | 'breathe' | 'catcow' | 'march' | 'skip' | 'shuffle' | 'accel' | 'landing' | 'jog' | 'walk' | 'ready' | 'crossover' | 'dropstep' | 'hipturn' | 'latlunge' | 'hinge' | 'skater' | 'quickfeet' | 'ninety' | 'carioca' | 'anklecircle' | 'calfstretch';
+export type Pose = 'squat' | 'chairsquat' | 'splitsquat' | 'stepup' | 'bridge' | 'calfraise' | 'wallpush' | 'inclinepush' | 'pushup' | 'row' | 'curl' | 'scap' | 'deadbug' | 'birddog' | 'sideplank' | 'plank' | 'curlup' | 'rotation' | 'antirotation' | 'balance' | 'heeltoe' | 'crossbody' | 'lateral' | 'reaction' | 'ankle' | 'hip' | 'thoracic' | 'hamstring' | 'shoulder' | 'breathe' | 'catcow' | 'march' | 'skip' | 'shuffle' | 'accel' | 'landing' | 'jog' | 'walk' | 'ready' | 'crossover' | 'dropstep' | 'hipturn' | 'latlunge' | 'hinge' | 'skater' | 'quickfeet' | 'ninety' | 'carioca' | 'anklecircle' | 'calfstretch' | 'pogo' | 'calfbent' | 'toeraise';
 
 export interface Dose {
   sets: number;

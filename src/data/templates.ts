@@ -4,7 +4,7 @@
  */
 import type { WorkoutTemplate } from '../engine/types';
 
-export const TEMPLATES_VERSION = 5;
+export const TEMPLATES_VERSION = 6;
 const TS = '2026-11-02T00:00:00.000Z';
 
 const t = (x: Omit<WorkoutTemplate, 'source' | 'version' | 'createdAt' | 'updatedAt'>): WorkoutTemplate => ({ ...x, source: 'library', version: TEMPLATES_VERSION, createdAt: TS, updatedAt: TS });
@@ -15,16 +15,22 @@ export const LIBRARY_TEMPLATES: WorkoutTemplate[] = [
     name: 'Strength A',
     kind: 'strength',
     sequence: 'A',
-    minutes: 20,
-    summary: 'Squats, push-ups, bridges, belly moves and balance. About 20 minutes with the warm-up and cooldown.',
+    minutes: 25,
+    summary: 'Quick little hops and soft landings first, while you are fresh. Then squats, push-ups, bridges, belly moves, calf raises, toe lifts and balance. About 25 minutes with the warm-up and cooldown.',
     items: [
       { exerciseId: 'wu-march', dose: { sets: 1, seconds: 45 } },
       { exerciseId: 'wu-kneehug', dose: { sets: 1, reps: 6, perSide: true } },
       { exerciseId: 'wu-armcircles', dose: { sets: 1, reps: 10 } },
+      // Fast first (2026-12-06): quick, fresh, few. Out on a day he already ran and jumped hard, and on a shorter day.
+      { exerciseId: 'pl-pogo', dose: { sets: 2, reps: 6 } },
+      { exerciseId: 'ath-landing', dose: { sets: 2, reps: 4 } },
       { exerciseId: 'lo-chairsquat', dose: { sets: 2, reps: 8 } },
       { exerciseId: 'up-inclinepush', dose: { sets: 2, reps: 6, repsMax: 10 } },
       { exerciseId: 'lo-bridge', dose: { sets: 2, reps: 10 } },
       { exerciseId: 'core-deadbug', dose: { sets: 2, reps: 6, perSide: true } },
+      // Ankle strength (2026-12-06): not jumping, so a basketball day does not take it out.
+      { exerciseId: 'lo-calfraise', dose: { sets: 2, reps: 10 } },
+      { exerciseId: 'lo-toeraise', dose: { sets: 2, reps: 10 } },
       { exerciseId: 'bal-single', dose: { sets: 2, seconds: 20, perSide: true } },
       { exerciseId: 'cd-stretch', dose: { sets: 1, seconds: 90 } }
     ]
@@ -34,17 +40,21 @@ export const LIBRARY_TEMPLATES: WorkoutTemplate[] = [
     name: 'Strength B',
     kind: 'strength',
     sequence: 'B',
-    minutes: 20,
-    summary: 'Step-ups, a one-arm row (after a parent watches it), lunges, bird dogs and side planks. About 20 minutes.',
+    minutes: 25,
+    summary: 'Quick little hops and three-step sprint starts first, while you are fresh. Then step-ups, a one-arm row (after a parent watches it), lunges, bird dogs, side planks, calf raises with bent knees and toe lifts. About 25 minutes.',
     items: [
       { exerciseId: 'wu-march', dose: { sets: 1, seconds: 45 } },
       { exerciseId: 'wu-legswing', dose: { sets: 1, reps: 10, perSide: true } },
       { exerciseId: 'up-scapslide', dose: { sets: 1, reps: 8 } },
+      { exerciseId: 'pl-pogo', dose: { sets: 2, reps: 6 } },
+      { exerciseId: 'ath-accel', dose: { sets: 3, reps: 1 }, optional: true },
       { exerciseId: 'lo-stepup-low', dose: { sets: 2, reps: 6, perSide: true } },
       { exerciseId: 'up-row', dose: { sets: 1, reps: 8, perSide: true }, requiresFormCheck: true, note: 'Only after a parent has checked the form. Until then the app offers wall slides instead.' },
       { exerciseId: 'lo-revlunge-assist', dose: { sets: 1, reps: 6, perSide: true } },
       { exerciseId: 'core-birddog', dose: { sets: 2, reps: 6, perSide: true } },
       { exerciseId: 'core-sideplank-knees', dose: { sets: 1, seconds: 10, perSide: true } },
+      { exerciseId: 'lo-calfraise-bent', dose: { sets: 2, reps: 10 } },
+      { exerciseId: 'lo-toeraise', dose: { sets: 2, reps: 10 } },
       { exerciseId: 'up-curl', dose: { sets: 1, reps: 8 }, optional: true, requiresFormCheck: true, note: 'Optional, light, and only if a parent has approved it.' },
       { exerciseId: 'cd-stretch', dose: { sets: 1, seconds: 90 } }
     ]

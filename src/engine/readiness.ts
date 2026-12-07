@@ -38,7 +38,7 @@ export interface ReadinessInput {
   logs: SportsLog[];
   /** Sessions in any state; the engine looks at done ones. */
   sessions: Session[];
-  settings: Pick<Settings, 'strengthDaysPerWeek'>;
+  settings: Pick<Settings, 'strengthDaysPerWeek' | 'holdJumps'>;
   /** The next strength workout (A and B take turns). */
   planned?: { kind: SessionKind; templateId: string; name: string };
   /** The workout for the day between strength days (Quick feet and Shortstop Movement take turns). */
@@ -62,6 +62,8 @@ export interface Readiness {
   hardStreak: number;
   /** Is today a strength day (a full day off since the last one, and under the weekly number)? */
   strengthDue: boolean;
+  /** True when hops, jumps and sprints are out only because a parent turned them off, not because of sport today. */
+  jumpsHeld?: boolean;
   /** Was today a huge sport day (a tournament, two games, or a game plus a hard practice)? */
   hugeDay: boolean;
   /** Things the parent should see (a flag is created for these). */
@@ -183,6 +185,14 @@ export function assessReadiness(input: ReadinessInput): Readiness {
       blockedWhy.push(`${n} pitches ${ago === 1 ? 'yesterday' : ago + ' days ago'} means ${rest} rest day${rest === 1 ? '' : 's'} for the arm (Pitch Smart).`);
     }
   }
+  // A parent's hold on hops, jumps and sprints (2026-12-06). Strength moves, calf raises and toe lifts stay in.
+  const sportBlockedJumps = blocked.has('jump');
+  const jumpsHeld = !!settings.holdJumps && !sportBlockedJumps;
+  if (settings.holdJumps) {
+    blocked.add('jump');
+    blocked.add('sprint');
+    blockedWhy.push('A parent turned off hops, jumps and sprints for now. The strength moves are still in.');
+  }
   // This week's sport load against the four-week average. It only tells the parent; it never changes the day
   // (hard days in a row do that). It needs three weeks of history first: in a new app the week IS the month,
   // and the ratio read 4.0 for a kid who had simply started logging.
@@ -289,7 +299,7 @@ export function assessReadiness(input: ReadinessInput): Readiness {
       offer = LIGHT;
     } else if (noJumps) {
       // Quick feet and Shortstop Movement are all sprints and jumps. After a day full of those he does belly and back work instead.
-      reasons.push(`You already ran and jumped a lot today, so it is Core and ankles instead of ${between.name}. It is real work for your belly and back, with no jumping.`);
+      reasons.push(jumpsHeld ? `Hops, jumps and sprints are turned off for now, so it is Core and ankles instead of ${between.name}. It is real work for your belly and back, with no jumping.` : `You already ran and jumped a lot today, so it is Core and ankles instead of ${between.name}. It is real work for your belly and back, with no jumping.`);
       offer = CORE;
     } else {
       offer = { templateId: between.templateId, name: between.name, kind: between.kind, reduced: false };
@@ -302,7 +312,7 @@ export function assessReadiness(input: ReadinessInput): Readiness {
     : strengthDue && loadToday >= BIG_DAY ? 'Hard day, and still a real workout'
     : strengthDue ? 'Today is a strength day'
     : `${offer.name} today`;
-  return { color, headline, reasons, blocked: [...blocked], blockedWhy, offer, foundations, loadToday, loadYesterday, hardStreak: streak, strengthDue, hugeDay: huge, alerts };
+  return { color, headline, reasons, blocked: [...blocked], blockedWhy, offer, foundations, loadToday, loadYesterday, hardStreak: streak, strengthDue, hugeDay: huge, jumpsHeld, alerts };
 }
 
 /**

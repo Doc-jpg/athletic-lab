@@ -41,14 +41,14 @@ export function HabitsPage() {
   const thisWeek = missions.filter((m) => m.weekStart === ws);
   const foundationsDone = sessions.some((s) => s.day === day && s.kind === 'foundations' && s.status === 'done');
   const checkIn = checkIns.find((c) => c.day === day);
-  const readiness = useMemo(() => (athlete && templates.length ? readinessFor({ day, athlete, checkIn, logs, sessions, templates, exercises, statuses, strengthDaysPerWeek: settings.strengthDaysPerWeek }) : undefined), [athlete, day, checkIn, logs, sessions, templates, exercises, statuses, settings.strengthDaysPerWeek]);
+  const readiness = useMemo(() => (athlete && templates.length ? readinessFor({ day, athlete, checkIn, logs, sessions, templates, exercises, statuses, strengthDaysPerWeek: settings.strengthDaysPerWeek, holdJumps: settings.holdJumps }) : undefined), [athlete, day, checkIn, logs, sessions, templates, exercises, statuses, settings.strengthDaysPerWeek, settings.holdJumps]);
   const activeSupps = supplements.filter((s) => s.active && s.reminder);
 
   const toggle = async (k: HabitKey) => { await setHabit(day, k, !isOn(k)); await refreshRewards(day); };
   const doFoundations = async () => {
     if (!athlete || !readiness) return;
     if (!checkIn) { nav('/today'); return; }
-    const s = await planSession('foundations', readiness, { day, athlete, checkIn, logs, sessions, templates, exercises, statuses, strengthDaysPerWeek: settings.strengthDaysPerWeek }, mode);
+    const s = await planSession('foundations', readiness, { day, athlete, checkIn, logs, sessions, templates, exercises, statuses, strengthDaysPerWeek: settings.strengthDaysPerWeek, holdJumps: settings.holdJumps }, mode);
     nav(`/workout/${s.id}`);
   };
 

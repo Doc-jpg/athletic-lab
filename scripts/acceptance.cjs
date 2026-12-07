@@ -546,6 +546,88 @@ const shot = (page, name) => page.screenshot({ path: path.join(shotsDir, `${name
   await shot(p3, '14_dad_sees_strength_not_done');
   await ctx3.close();
 
+  // --- 2026-12-06: strength days start fast and end with ankle strength; a parent can hold hops, jumps and sprints. ---
+  console.log('Fast first');
+  const ctx4 = await browser.newContext({ ...devices[process.env.DEVICE || 'iPhone 13'] });
+  const p4 = await ctx4.newPage();
+  p4.on('pageerror', (e) => { console.log('PAGEERROR', e.message); fails.push('pageerror ' + e.message); });
+  const body4 = () => p4.locator('body').innerText();
+  await p4.goto(URL);
+  await p4.waitForSelector('text=whose device is this?');
+  await p4.click('text=My athlete\'s device');
+  await p4.waitForSelector('text=the athlete and you');
+  await p4.fill('input[placeholder="First name"]', 'Eli');
+  await p4.fill('input[placeholder="2014"]', '2014');
+  await p4.fill('input[placeholder="Dad"]', 'Dad');
+  await p4.fill('input[aria-label="Parent PIN"]', '7101');
+  await p4.fill('input[aria-label="Parent PIN again"]', '7101');
+  await p4.click('role=button[name="Done. Hand it over"]');
+  await p4.waitForSelector('text=your own phone');
+  await p4.click('role=button[name="Done. Hand it over"]');
+  await p4.waitForSelector('text=Hey Eli, this is yours');
+  await p4.click('role=button[name="Skip the tour"]');
+  await p4.waitForSelector('text=Take the tour');
+  await p4.click('role=button[name="Not now"]');
+  await p4.click('role=button[name="Answer the questions"]');
+  await p4.waitForSelector('text=How are you today, Eli?');
+  await p4.click('role=button[name="Creatine"]');
+  await p4.click('role=button[name="Multivitamin"]');
+  const video4 = p4.locator('[data-ask="game-video"]');
+  if (await video4.count()) await video4.getByRole('button', { name: /^There is no game video/ }).click();
+  await p4.click('role=button[name="Save my answers"]');
+  await p4.waitForSelector('text=You answered today');
+  await p4.waitForTimeout(400);
+  let t4 = await body4();
+  expect('a fresh day: Strength A, about 25 minutes', /Today: Strength A/.test(t4) && /About 25 minutes/.test(t4), true);
+  expect('nothing is held on a normal day', /turned off hops, jumps and sprints/.test(t4), false);
+  // Dad turns the hold on: Today says so in plain words. Then he turns it off again.
+  const dadSettings = async () => {
+    await p4.goto(URL + '#/settings');
+    await p4.click('text=Open Dad\'s page');
+    await p4.waitForTimeout(400);
+    const pin = p4.locator('input[aria-label="PIN"]');
+    if (await pin.count()) { await pin.fill('7101'); await p4.click('role=button[name="Unlock"]'); }
+    await p4.waitForURL(/\/parent/);
+    await p4.click('role=button[name="Settings"]');
+    await p4.waitForSelector('text=Hold hops, jumps and sprints');
+  };
+  await dadSettings();
+  const hold = p4.locator('input[aria-label="Hold hops, jumps and sprints"]');
+  expect('the hold is off to begin with', await hold.isChecked(), false);
+  expect('the switch says what stays in and that the app does not decide', /Squats, calf raises, toe lifts and the rest of the strength moves stay in\. The app does not decide when he is ready to jump again\./.test(await body4()), true);
+  await hold.click();
+  await p4.waitForTimeout(500);
+  expect('the hold is on', await hold.isChecked(), true);
+  await p4.locator('text=Hold hops, jumps and sprints').scrollIntoViewIfNeeded();
+  await shot(p4, '15_dad_hold_hops_jumps_sprints');
+  await p4.goto(URL + '#/today');
+  await p4.waitForSelector('text=Hey Eli');
+  await p4.waitForTimeout(500);
+  t4 = await body4();
+  expect('Today says hops, jumps and sprints are off, and it is still Strength A', /A parent turned off hops, jumps and sprints for now\. The strength moves are still in\./.test(t4) && /Today: Strength A/.test(t4), true);
+  await dadSettings();
+  await p4.locator('input[aria-label="Hold hops, jumps and sprints"]').click();
+  await p4.waitForTimeout(500);
+  await p4.goto(URL + '#/today');
+  await p4.waitForSelector('text=Hey Eli');
+  await p4.waitForTimeout(500);
+  expect('hold off again: nothing is held', /turned off hops, jumps and sprints/.test(await body4()), false);
+  // Start Strength A: 13 moves, and the fast ones come right after the warm-up.
+  await p4.click('role=button[name="Start"]');
+  await p4.waitForURL(/\/workout\//);
+  await p4.waitForTimeout(500);
+  expect('Strength A has 13 moves now', await p4.locator('.progress-dots i').count(), 13);
+  const names4 = [];
+  for (let i = 0; i < 13; i++) {
+    const txt = await body4();
+    for (const n of ['Quick little hops (bounce on the balls of your feet)', 'Soft landings', 'Chair squat', 'Calf raise', 'Toe lifts with your back on the wall', 'Stand on one foot']) if (new RegExp(`·\\s*${i + 1} of 13`).test(txt) && txt.includes(n) && !names4.includes(n)) names4.push(n);
+    if (i === 3) { expect('move 4 is the quick little hops: 6 times, 2 rounds', /Quick little hops/.test(txt) && /6 times, 2 rounds/.test(txt), true); await shot(p4, '16_quick_little_hops'); }
+    if (i === 10) { expect('move 11 is toe lifts: 10 times, 2 rounds', /Toe lifts with your back on the wall/.test(txt) && /10 times, 2 rounds/.test(txt), true); await shot(p4, '17_toe_lifts'); }
+    if (i < 12) { await p4.click('text=/Next ›|Skip this one ›/'); await p4.waitForTimeout(200); }
+  }
+  expect('the order: hops, landings, then strength, then calf raises and toe lifts, then balance', names4.join(' > '), 'Quick little hops (bounce on the balls of your feet) > Soft landings > Chair squat > Calf raise > Toe lifts with your back on the wall > Stand on one foot');
+  await ctx4.close();
+
   await browser.close();
   console.log(fails.length ? `\n${fails.length} FAILED\n` + fails.join('\n') : '\nALL PASSED');
   process.exit(fails.length ? 1 : 0);

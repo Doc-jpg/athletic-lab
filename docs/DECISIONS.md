@@ -213,3 +213,20 @@ Deren: "I ask Eli if he did his app today and he did and he said it also had him
 - With the number at 3 and the app opened every day: strength on days 1, 3, 5, then 8, 10, 12.
 - Not changed: how hard Strength A and B are. They are the same body-weight workouts as before; progression still adds a little only after two easy sessions.
 - Tests: tests/readiness.test.ts rewritten around the new rule (25 tests), tests/shortstop.test.ts and tests/program.test.ts updated; 111 unit tests. The phone walk now checks that a little sore after a hard day is still Strength A, that two games gives the short one, and a new part walks the side door: pick the short one on a strength day, finish it, see strength still to do, see it on Dad's page (98 checks).
+
+## 2026-12-06, faster and stronger ankles on strength days (v0.15.0)
+
+Deren sent two frames of a reel (a trainer selling "fluid, not force" movement work) and asked: "Anything about explosiveness, speed, twitch, strong ankles, etc that we could build into Eli's programming?" The drill itself could not be seen in the frames, so nothing was copied from it. He said yes to the first two of five ideas.
+
+- **The gap.** After v0.14.0, a basketball day swaps Quick feet and Shortstop Movement (the only hops and sprints in the app) for Core and ankles, and all the ankle work was stretching. In season the app built strength and nothing for quickness or ankle strength.
+- **Fast first.** Strength A and B now start, right after the warm-up, with a short fast block: **Quick little hops** (new; 6 hops, 2 rounds, never more than 3 rounds of 6) and then **Soft landings** (A) or **Three-step sprint starts** (B, optional, with a line about needing open space). Fresh, few, as quick as he can. Kept inside the written range for jump work (RESEARCH rule 3).
+- **Ankle strength.** Both end with two moves before balance and the cooldown: **Calf raise** (A) or the new **Calf raise with bent knees** (B), and the new **Toe lifts with your back on the wall** (front of the shin). 10 times, 2 rounds, growing only by the usual rule. The calf raise leads to the one-leg version through the existing "Ready to try" step.
+- **What takes the fast block out:** a hard basketball or running day or "lots of running or jumping" (the existing jump and sprint block, with the reason shown), the shorter strength workout, and the day after a tournament. The ankle strength moves are not jumps and stay on basketball days.
+- **Parent hold.** Dad's page, Settings, Training: "Hold hops, jumps and sprints". On takes every hop, jump and sprint out of every workout (days between become Core and ankles) and says so on Today. For a sore ankle, knee or shin, or a doctor's or trainer's say-so. The app does not decide when he is ready again. Per device.
+- **Length.** Strength A and B are about 25 minutes now (were about 20).
+- **Drawings.** Three new stick figures. The figure can now draw a foot (heel to toe) for moves where the foot is the point; used by the bent-knee calf raise and the toe lifts. The first bent-knee drawing showed a deep squat and was redrawn with a small bend.
+- Small fixes on the way: "1 time" (was "1 times"); the sprint-start steps rewritten in plain words.
+- Catalog version 5, templates version 6. Devices pick both up on the next open; a workout already started that day keeps its old list.
+- Offered and not built yet: a real speed day in place of Quick feet on days with no sport, jump rope, and a monthly standing broad jump he measures and logs.
+- Tests: 121 unit tests (new: template order, tags, jump range, hold, shorter day, under half an hour). The phone walk has a new part, "Fast first": the hold on and off from Dad's page, 13 moves in Strength A, the order, and the doses (107 checks).
+

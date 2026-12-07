@@ -205,7 +205,7 @@ export function buildSession(template: WorkoutTemplate, readiness: Readiness, ct
     const tag = blockedBy(ex, readiness.blocked);
     if (needsCheck || tag) {
       const sub = pickSubstitute(ex, ctx, readiness.blocked, true);
-      const why = needsCheck ? `${ex.name} waits until a parent has watched you do it` : (tag === 'jump' || tag === 'sprint') ? `${ex.name} is jumping or sprinting, and you did plenty of that today` : `${ex.name} works the ${tag === 'arm' || tag === 'shoulder' ? 'arm' : 'legs'}, which rest today`;
+      const why = needsCheck ? `${ex.name} waits until a parent has watched you do it` : (tag === 'jump' || tag === 'sprint') ? (readiness.jumpsHeld ? `${ex.name} is a hop, a jump or a sprint, and a parent turned those off for now` : `${ex.name} is jumping or sprinting, and you did plenty of that today`) : `${ex.name} works the ${tag === 'arm' || tag === 'shoulder' ? 'arm' : 'legs'}, which rest today`;
       if (sub) { changes.push(`${why}, so you get ${sub.name} instead.`); swappedFrom = ex; ex = sub; }
       else if (ti.optional) { changes.push(`${why}, so it is out today.`); continue; }
       else { changes.push(`${why}, so it is out today.`); continue; }
@@ -267,7 +267,7 @@ function timeWords(seconds: number): string {
 /** How much, in words a kid reads without help: "hold 30 seconds, each side, 2 rounds". */
 export function doseText(d: Dose, hold = true): string {
   const reps = d.reps !== undefined ? (d.repsMax && d.repsMax !== d.reps ? `${d.reps} to ${d.repsMax}` : `${d.reps}`) : undefined;
-  const unit = d.seconds !== undefined ? (hold ? `hold ${timeWords(d.seconds)}` : `${timeWords(d.seconds)}`) : `${reps} times`;
+  const unit = d.seconds !== undefined ? (hold ? `hold ${timeWords(d.seconds)}` : `${timeWords(d.seconds)}`) : (reps === '1' ? '1 time' : `${reps} times`);
   const side = d.perSide ? ', each side' : '';
   const rounds = d.sets > 1 ? `, ${d.sets} rounds` : '';
   return `${unit}${side}${rounds}`;

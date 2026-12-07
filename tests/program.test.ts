@@ -131,7 +131,10 @@ describe('session building from a template', () => {
     const r = assessReadiness({ day: DAY, checkIn: fine, logs: [{ id: 'l', day: DAY, ts: '', sport: 'basketball', duration: 'long', intensity: 'hard', heavyRunning: true, by: 'athlete' }], sessions: [], settings });
     expect(r.offer).toMatchObject({ kind: 'strength', reduced: false });
     const built = buildSession(TEMPLATE_BY_ID['strength-a'], r, { ...base, statuses: new Map() });
-    expect(built.session.items.map((i) => i.exerciseId)).toEqual(TEMPLATE_BY_ID['strength-a'].items.map((i) => i.exerciseId));
+    // The fast-first hops and landings are out (he ran and jumped plenty); every strength move, the calf raises and the toe lifts stay.
+    expect(built.session.items.map((i) => i.exerciseId)).toEqual(TEMPLATE_BY_ID['strength-a'].items.map((i) => i.exerciseId).filter((id) => id !== 'pl-pogo' && id !== 'ath-landing'));
+    expect(built.session.items.map((i) => i.exerciseId)).toEqual(expect.arrayContaining(['lo-chairsquat', 'lo-calfraise', 'lo-toeraise']));
+    expect(built.changes.join(' ')).toMatch(/Quick little hops .* is jumping or sprinting, and you did plenty of that today, so it is out today/);
     for (const it of built.session.items) expect(exercises.get(it.exerciseId)!.loadTags.some((t) => t === 'jump' || t === 'sprint')).toBe(false);
     const { session } = buildSession(TEMPLATE_BY_ID['coordination'], r, { ...base, statuses: new Map() });
     for (const it of session.items) expect(exercises.get(it.exerciseId)!.loadTags.some((t) => t === 'jump' || t === 'sprint')).toBe(false);
@@ -143,6 +146,35 @@ describe('session building from a template', () => {
     const built = buildSession(TEMPLATE_BY_ID['strength-a'], r, { ...base, statuses: new Map() });
     expect(built.session.items.length).toBeGreaterThanOrEqual(6);
     for (const it of built.session.items) expect(exercises.get(it.exerciseId)!.loadTags.some((t) => t === 'legs' || t === 'jump' || t === 'sprint')).toBe(false);
+  });
+
+  it('2026-12-06: a fresh strength day has the fast-first block and the ankle strength moves; a parent hold takes out only the hops and landings and says so', () => {
+    const fresh = assessReadiness({ day: DAY, checkIn: fine, logs: [], sessions: [], settings });
+    const full = buildSession(TEMPLATE_BY_ID['strength-a'], fresh, { ...base, statuses: new Map() });
+    expect(full.session.items.map((i) => i.exerciseId)).toEqual(TEMPLATE_BY_ID['strength-a'].items.map((i) => i.exerciseId));
+    expect(full.session.items.find((i) => i.exerciseId === 'pl-pogo')!.planned).toMatchObject({ sets: 2, reps: 6 });
+    const held = assessReadiness({ day: DAY, checkIn: fine, logs: [], sessions: [], settings: { ...settings, holdJumps: true } });
+    const out = buildSession(TEMPLATE_BY_ID['strength-a'], held, { ...base, statuses: new Map() });
+    const ids = out.session.items.map((i) => i.exerciseId);
+    expect(ids).not.toContain('pl-pogo');
+    expect(ids).not.toContain('ath-landing');
+    expect(ids).toEqual(expect.arrayContaining(['lo-chairsquat', 'lo-bridge', 'lo-calfraise', 'lo-toeraise']));
+    expect(out.changes.join(' ')).toMatch(/is a hop, a jump or a sprint, and a parent turned those off for now, so it is out today/);
+    // Strength B: the sprint starts go the same way.
+    const b = buildSession(TEMPLATE_BY_ID['strength-b'], held, { ...base, statuses: new Map() }).session.items.map((i) => i.exerciseId);
+    expect(b).not.toContain('ath-accel');
+    expect(b).toEqual(expect.arrayContaining(['lo-stepup-low', 'lo-calfraise-bent', 'lo-toeraise']));
+  });
+
+  it('the shorter strength workout ("no energy" or "very sore") leaves the hops, landings and sprint starts out and keeps the ankle strength moves, once each', () => {
+    const r = assessReadiness({ day: DAY, checkIn: { ...fine, energy: 1 }, logs: [], sessions: [], settings });
+    expect(r.offer).toMatchObject({ kind: 'strength', reduced: true });
+    const built = buildSession(TEMPLATE_BY_ID['strength-a'], r, { ...base, statuses: new Map() });
+    const ids = built.session.items.map((i) => i.exerciseId);
+    expect(ids).not.toContain('pl-pogo');
+    expect(ids).not.toContain('ath-landing');
+    expect(ids).toEqual(expect.arrayContaining(['lo-calfraise', 'lo-toeraise']));
+    expect(built.session.items.every((i) => i.planned.sets === 1)).toBe(true);
   });
 
   it('a parent can turn an exercise off', () => {

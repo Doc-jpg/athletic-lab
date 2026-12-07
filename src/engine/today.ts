@@ -19,6 +19,8 @@ export interface TodayContext {
   exercises: Map<string, Exercise>;
   statuses: Map<string, ExerciseStatus>;
   strengthDaysPerWeek: 2 | 3;
+  /** A parent's hold on hops, jumps and sprints (settings.holdJumps). */
+  holdJumps?: boolean;
 }
 
 export function readinessFor(ctx: TodayContext): Readiness {
@@ -29,7 +31,7 @@ export function readinessFor(ctx: TodayContext): Readiness {
     checkIn: ctx.checkIn ?? null,
     logs: ctx.logs,
     sessions: ctx.sessions,
-    settings: { strengthDaysPerWeek: ctx.strengthDaysPerWeek },
+    settings: { strengthDaysPerWeek: ctx.strengthDaysPerWeek, holdJumps: ctx.holdJumps },
     planned: { kind: planned.kind, templateId: planned.id, name: planned.name },
     between: between ? { kind: between.kind, templateId: between.id, name: between.name } : undefined
   });

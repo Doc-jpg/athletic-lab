@@ -26,7 +26,7 @@ export function WorkoutsPage() {
   const [confirm, setConfirm] = useState<string | null>(null);
   const exMap = useMemo(() => new Map(exercises.map((e) => [e.id, e])), [exercises]);
   const checkIn = checkIns.find((c) => c.day === day);
-  const ctx: TodayContext | undefined = athlete ? { day, athlete, checkIn, logs, sessions, templates, exercises: exMap, statuses, strengthDaysPerWeek: settings.strengthDaysPerWeek } : undefined;
+  const ctx: TodayContext | undefined = athlete ? { day, athlete, checkIn, logs, sessions, templates, exercises: exMap, statuses, strengthDaysPerWeek: settings.strengthDaysPerWeek, holdJumps: settings.holdJumps } : undefined;
   const readiness = ctx && templates.length ? readinessFor(ctx) : undefined;
   if (!athlete || !ctx) return null;
   const phase = programPhase(athlete.programStart, day);
