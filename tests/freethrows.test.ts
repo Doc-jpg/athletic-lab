@@ -112,6 +112,10 @@ describe('free throws every day (v0.16.0, 2026-12-13)', () => {
     const all = [FT_WHY, ...FT_FOCUS, ...FT_HOW.map((h) => h.title + ' ' + h.text)].join(' ');
     for (const bad of ['nail it', 'lock in', 'muscle memory', 'money', 'clutch', 'like a pro', 'grind', 'session', '—']) expect(all).not.toContain(bad);
     expect(all).toMatch(/Do it Coach's way/);
+    // 2026-12-13, from Deren: the driveway line is the crack, nothing is painted; Coach's word at the line is "routine".
+    expect(all).toMatch(/the free throw line is the crack that goes straight across the driveway/);
+    expect(all).not.toMatch(/marked|ask Dad to mark/);
+    expect(all).toMatch(/Coach says "routine" when you walk up to the line/);
     expect(all).toMatch(/Shoot in twos|two at a time|Two shots/);
   });
 

@@ -662,8 +662,9 @@ const shot = (page, name) => page.screenshot({ path: path.join(shotsDir, `${name
   await job.getByRole('button', { name: 'How to shoot them' }).click();
   await p5.waitForSelector('text=How to shoot your free throws');
   const how = await body5();
-  expect('the method: twos, routine, legs, eyes, hand up, after a miss, Coach wins', ['Shoot them in twos', 'Do the same things before every shot', 'Use your legs', 'Eyes on one spot', 'Keep your hand up', 'After a miss', 'If Coach taught you a way to shoot'].every((x) => how.includes(x)), true);
+  expect('the method: twos, routine, legs, eyes, hand up, after a miss, Coach wins', ['Shoot them in twos', 'Routine: do the same things before every shot', 'Use your legs', 'Eyes on one spot', 'Keep your hand up', 'After a miss', 'If Coach teaches you a way to shoot'].every((x) => how.includes(x)), true);
   expect('it says why in his terms', /players who drive get fouled/.test(how), true);
+  expect('the line is the crack in the driveway, and routine is Coach\'s word', /the free throw line is the crack that goes straight across the driveway/.test(how) && /Coach says "routine" when you walk up to the line/.test(how), true);
   await p5.waitForTimeout(400);
   await shot(p5, '19_how_to_shoot_them');
   await p5.click('role=button[name="Close"]');

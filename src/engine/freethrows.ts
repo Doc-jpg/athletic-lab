@@ -7,7 +7,9 @@
  *
  * The number is Eli's own (50). He shoots them, counts the ones that go in, and puts that number in. The app keeps
  * his numbers, compares him only with himself, and gives one thing to think about each day. It does not judge his
- * form: if Coach taught him a way to shoot, Coach's way wins.
+ * form: Coach has not taught a set way to shoot, but he says "routine" as the players walk up to the line, so the
+ * app uses Coach's word. If Coach ever teaches a way to shoot, Coach's way wins. On the driveway the free throw line
+ * is the expansion crack that runs across it (Deren, 2026-12-13); nothing is painted.
  *
  * Stored as one habit log a day (habit 'freethrows') with `made` and `shots`, or `cannot` for a day with no way to
  * shoot. Habit logs sync and back up like everything else.
@@ -162,14 +164,14 @@ export const FT_WHY = 'Nobody guards a free throw, and it is the same shot every
 /** One thing to think about today. A different one each day; never the same one two days in a row. */
 export const FT_FOCUS = [
   'Shoot in twos. Two shots, step back off the line, step up again, two more. That is how they come in a game.',
-  'Do the same things before every shot: feet, dribbles, one breath, eyes on the rim, shoot. Do not change it today.',
+  'Routine. That is the word Coach says when you walk up to the line. Do the same things before every shot: feet, dribbles, one breath, eyes on the rim, shoot. Do not change it today.',
   'After every shot, keep your shooting hand up until the ball hits the rim or the net.',
   'Legs. Bend your knees on every shot and push up as you shoot. If you miss short two times in a row, bend your knees more. Do not push harder with your arm.',
   'Eyes. Pick one spot on the rim. Look at that spot before you shoot, and keep looking at it until the ball gets there.',
-  'After a miss, change nothing. Do the same things you always do and shoot the next one the same way.',
-  'Feet. Put your feet in the same place on every shot. Check them before you dribble.',
+  'After a miss, change nothing. Do your routine and shoot the next one the same way.',
+  'Feet. Toes just behind the crack, in the same place on every shot. Check them before you dribble.',
   'Breathe. One slow breath out before every shot.',
-  'The last two shots are game shots. Say out loud: "Tie game. Two shots." Then do what you always do and shoot them.',
+  'The last two shots are game shots. Say out loud: "Tie game. Two shots." Then say "routine", do your routine, and shoot them.',
   'If you have a workout today, shoot your free throws right after it, while you are still breathing hard. In a game you shoot them tired.'
 ];
 
@@ -180,15 +182,15 @@ export function ftFocus(day: Day): string {
 
 /** The whole method, for the "How to shoot them" sheet. */
 export const FT_HOW: Array<{ title: string; text: string }> = [
-  { title: 'Where', text: 'Shoot from the free throw line. On the driveway, use the line that is marked there. If there is no line, ask Dad to mark one. Free throws in the gym before practice count too.' },
+  { title: 'Where', text: 'Shoot from the free throw line. On the driveway, the free throw line is the crack that goes straight across the driveway, the one you and Dad talked about. It is not painted. The crack is the line. Put your toes just behind it. Free throws in the gym before practice count too.' },
   { title: 'Shoot them in twos', text: 'Two shots. Step back off the line. Step up again. Two more. In a game you shoot two, not fifty in a row, so practice them two at a time.' },
-  { title: 'Do the same things before every shot', text: 'This is called a routine. Here is one: put your feet in the same place, dribble three times, breathe out slowly once, look at the rim, shoot. Pick your own and then do not change it. The same things, in the same order, on every shot.' },
+  { title: 'Routine: do the same things before every shot', text: 'Coach says "routine" when you walk up to the line. This is what that word means: the same things, in the same order, at the same speed, before every shot. Here is one: put your feet in the same place, dribble three times, breathe out slowly once, look at the rim, shoot. Pick your own and then do not change it. When you shoot your 50 at home, say "routine" to yourself before each shot, the way Coach says it.' },
   { title: 'Use your legs', text: 'Bend your knees and push up as you shoot. The push comes from your legs. If you miss short two times in a row, bend your knees more. Do not push harder with your arm.' },
   { title: 'Eyes on one spot', text: 'Pick one spot on the rim, the front or the back. Look at that spot before you shoot, and keep looking at it until the ball gets there. Do not watch the ball fly.' },
   { title: 'Keep your hand up', text: 'After the ball leaves your hand, keep your shooting hand up, with your fingers pointing at the rim, until the ball hits the rim or the net.' },
-  { title: 'After a miss', text: 'Change nothing. One miss does not mean your shot is wrong. Do the same things you always do and shoot the next one the same way.' },
+  { title: 'After a miss', text: 'Change nothing. One miss does not mean your shot is wrong. Do your routine and shoot the next one the same way.' },
   { title: 'Count the ones that go in', text: 'Count out loud or in your head as you shoot. When you are done, put the real number in the app. A real number is the only kind that helps you.' },
   { title: 'Some days, shoot them tired', text: 'In a game you shoot free throws when you are out of breath. So on some days, shoot them right after your workout.' },
-  { title: 'The last two are game shots', text: 'Before your last two shots, say out loud: "Tie game. Two shots." Then do what you always do and shoot them.' },
-  { title: 'If Coach taught you a way to shoot', text: 'Do it Coach\'s way. This list is about how to practice. It does not change how Coach wants you to shoot.' }
+  { title: 'The last two are game shots', text: 'Before your last two shots, say out loud: "Tie game. Two shots." Then do your routine and shoot them.' },
+  { title: 'If Coach teaches you a way to shoot', text: 'Do it Coach\'s way. This list is about how to practice. It does not change anything Coach tells you.' }
 ];
