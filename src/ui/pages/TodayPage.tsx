@@ -6,6 +6,7 @@ import { CheckInSheet, SportCard, newSportDraft, toLog, type SportDraft, type Ch
 import { Sheet, useToast } from '../components/Sheet';
 import { TourOffer } from '../components/Tour';
 import { JobsCard } from '../components/JobsCard';
+import { ftTarget } from '../../engine/freethrows';
 import { asksGameVideo, lastVideoNotes, videosWritten } from '../../engine/gamevideo';
 import { readinessFor, recordCheckIn, planSession, ensureMessageShown, type TodayContext } from '../../engine/today';
 import { addSportsLog, db, updateSession } from '../../db/db';
@@ -106,7 +107,7 @@ export function TodayPage() {
       </div>
 
       {/* 1b. My jobs */}
-      <JobsCard checkIn={checkIn} askGameVideo={asksGameVideo(day, settings)} onAnswer={() => setCheckInOpen(true)} />
+      <JobsCard checkIn={checkIn} askGameVideo={asksGameVideo(day, settings)} freeThrows={ftTarget(settings)} onAnswer={() => setCheckInOpen(true)} />
 
       {/* 2. Sports already logged */}
       <div className="card">

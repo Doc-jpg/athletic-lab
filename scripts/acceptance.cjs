@@ -57,7 +57,7 @@ const shot = (page, name) => page.screenshot({ path: path.join(shotsDir, `${name
   await page.click('role=button[name="✓ Scooped it"]');
   await settle();
   expect('scooped it is recorded', /Scooped today\. Done\./.test(await body()), true);
-  expect('the goal with the light is on the card', /The new goal has a light/.test(await body()), true);
+  expect('the free throw job is on the card', /Shoot 50 free throws/.test(await body()), true);
 
   // --- 2026-11-08: a driveway shoot-around must not change the day ---
   console.log('Check-in with a shoot-around');
@@ -627,6 +627,120 @@ const shot = (page, name) => page.screenshot({ path: path.join(shotsDir, `${name
   }
   expect('the order: hops, landings, then strength, then calf raises and toe lifts, then balance', names4.join(' > '), 'Quick little hops (bounce on the balls of your feet) > Soft landings > Chair squat > Calf raise > Toe lifts with your back on the wall > Stand on one foot');
   await ctx4.close();
+
+  // --- 2026-12-13: free throws every day on the My jobs card, with his own numbers, tactics, and Dad's page. ---
+  console.log('Free throws');
+  const ctx5 = await browser.newContext({ ...devices[process.env.DEVICE || 'iPhone 13'] });
+  const p5 = await ctx5.newPage();
+  p5.on('pageerror', (e) => { console.log('PAGEERROR', e.message); fails.push('pageerror ' + e.message); });
+  const body5 = () => p5.locator('body').innerText();
+  await p5.goto(URL);
+  await p5.waitForSelector('text=whose device is this?');
+  await p5.click('text=My athlete\'s device');
+  await p5.waitForSelector('text=the athlete and you');
+  await p5.fill('input[placeholder="First name"]', 'Eli');
+  await p5.fill('input[placeholder="2014"]', '2014');
+  await p5.fill('input[placeholder="Dad"]', 'Dad');
+  await p5.fill('input[aria-label="Parent PIN"]', '7101');
+  await p5.fill('input[aria-label="Parent PIN again"]', '7101');
+  await p5.click('role=button[name="Done. Hand it over"]');
+  await p5.waitForSelector('text=your own phone');
+  await p5.click('role=button[name="Done. Hand it over"]');
+  await p5.waitForSelector('text=Hey Eli, this is yours');
+  await p5.click('role=button[name="Skip the tour"]');
+  await p5.waitForSelector('text=Take the tour');
+  await p5.click('role=button[name="Not now"]');
+  const job = p5.locator('[data-job="free-throws"]');
+  await job.scrollIntoViewIfNeeded();
+  let j = await job.innerText();
+  expect('My jobs has the free throw job, at 50', /Shoot 50 free throws/.test(j), true);
+  expect('it says it is not shot yet and what to do', /Not shot yet today\. Shoot 50, count the ones that go in, then put the number in here\./.test(j), true);
+  expect('one thing to think about today', /One thing to think about today:/.test(j), true);
+  expect('the old "Shots on the goal" item is gone', /Shots on the goal/.test(await body5()), false);
+  await shot(p5, '18_free_throws_not_shot_yet');
+  // How to shoot them.
+  await job.getByRole('button', { name: 'How to shoot them' }).click();
+  await p5.waitForSelector('text=How to shoot your free throws');
+  const how = await body5();
+  expect('the method: twos, routine, legs, eyes, hand up, after a miss, Coach wins', ['Shoot them in twos', 'Do the same things before every shot', 'Use your legs', 'Eyes on one spot', 'Keep your hand up', 'After a miss', 'If Coach taught you a way to shoot'].every((x) => how.includes(x)), true);
+  expect('it says why in his terms', /players who drive get fouled/.test(how), true);
+  await p5.waitForTimeout(400);
+  await shot(p5, '19_how_to_shoot_them');
+  await p5.click('role=button[name="Close"]');
+  await p5.waitForTimeout(300);
+  // "I cannot shoot today" is a real answer, and it can be changed.
+  await job.getByRole('button', { name: /^I cannot shoot today/ }).click();
+  await p5.waitForTimeout(400);
+  expect('cannot shoot today is shown back to him', /Your answer: I cannot shoot today\. That is okay\. Shoot them tomorrow\./.test(await job.innerText()), true);
+  await job.getByRole('button', { name: 'Change my answer' }).click();
+  await p5.waitForTimeout(400);
+  expect('changed back: not shot yet', /Not shot yet today/.test(await job.innerText()), true);
+  // Put a number in: a wrong one is refused in plain words, a real one is saved.
+  await job.getByRole('button', { name: 'I shot my 50. Put in how many went in' }).click();
+  const made = p5.locator('input[aria-label="How many went in"]');
+  await made.fill('60');
+  expect('60 of 50 is refused', /Put in a number from 0 to 50\./.test(await job.innerText()), true);
+  expect('and Save is off', await job.getByRole('button', { name: 'Save' }).isDisabled(), true);
+  await made.fill('31');
+  await job.getByRole('button', { name: 'Save: 31 of 50 went in' }).click();
+  await p5.waitForTimeout(500);
+  j = await job.innerText();
+  expect('the first day: a starting number', /Today: 31 of 50 went in\. That is your starting number\. Now you have a number to beat\./.test(j), true);
+  expect('the job is ticked', /✓ Shoot 50 free throws/.test(j), true);
+  // Two earlier days go in (as if he had shot them), then he corrects today's number.
+  await p5.evaluate(async () => {
+    const local = (ago) => { const d = new Date(); d.setDate(d.getDate() - ago); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    const db = await new Promise((res, rej) => { const r = indexedDB.open('athletic-lab'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    await new Promise((res, rej) => { const tx = db.transaction('habits', 'readwrite'); tx.objectStore('habits').put({ id: 'walk-ft-1', day: local(1), habit: 'freethrows', done: true, made: 28, shots: 50, ts: new Date().toISOString() }); tx.objectStore('habits').put({ id: 'walk-ft-2', day: local(2), habit: 'freethrows', done: true, made: 30, shots: 50, ts: new Date().toISOString() }); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); });
+    db.close();
+  });
+  await p5.reload();
+  await p5.waitForSelector('text=Hey Eli');
+  await p5.waitForTimeout(600);
+  await job.scrollIntoViewIfNeeded();
+  await job.getByRole('button', { name: 'Change my number' }).click();
+  await p5.locator('input[aria-label="How many went in"]').fill('33');
+  await job.getByRole('button', { name: 'Save: 33 of 50 went in' }).click();
+  await p5.waitForTimeout(500);
+  j = await job.innerText();
+  expect('a best day names the old best and the days in a row', /Today: 33 of 50 went in\. That is your best so far\. Your old best was 30 of 50\. 3 days in a row\./.test(j), true);
+  expect('his own numbers: best day, last three together, all so far', /Your best day: 33 of 50/.test(j) && /Your last 3 days together: 91 of 150\./.test(j) && /All your free throws so far: 150\./.test(j), true);
+  expect('bars for his last days', await job.locator('svg.chart').count(), 1);
+  await job.scrollIntoViewIfNeeded();
+  await shot(p5, '20_free_throws_best_day');
+  expect('the first free throw badge is earned', await p5.evaluate(async () => { const db = await new Promise((res) => { const r = indexedDB.open('athletic-lab'); r.onsuccess = () => res(r.result); }); const rows = await new Promise((res) => { const q = db.transaction('achievements').objectStore('achievements').getAll(); q.onsuccess = () => res(q.result); }); db.close(); return rows.some((a) => a.key === 'ft-first'); }), true);
+  // Dad's page: each day, the card, and the number picker.
+  await p5.goto(URL + '#/settings');
+  await p5.click('text=Open Dad\'s page');
+  await p5.waitForTimeout(400);
+  await p5.fill('input[aria-label="PIN"]', '7101');
+  await p5.click('role=button[name="Unlock"]');
+  await p5.waitForURL(/\/parent/);
+  await p5.waitForTimeout(600);
+  let d5 = await body5();
+  expect('dad sees each day in plain words', /free throws: 33 of 50 went in/.test(d5) && /free throws: 28 of 50 went in/.test(d5) && /free throws: 30 of 50 went in/.test(d5), true);
+  expect('and the free throw card', /Last 3 days he shot: 91 of 150 went in \(61 out of every 100\)\./.test(d5) && /Best day: 33 of 50/.test(d5), true);
+  await p5.locator('[data-testid="free-throws"]').scrollIntoViewIfNeeded();
+  await shot(p5, '21_dad_free_throws');
+  await p5.click('role=button[name="Settings"]');
+  await p5.waitForSelector('text=Free throws each day');
+  await p5.locator('[data-testid="ft-target"]').scrollIntoViewIfNeeded();
+  await p5.click('role=button[name="100 free throws a day"]');
+  await p5.waitForTimeout(400);
+  await p5.goto(URL + '#/today');
+  await p5.waitForSelector('text=Hey Eli');
+  await p5.waitForTimeout(500);
+  expect('dad can raise the number; today\'s entry keeps what he shot', /Shoot 100 free throws/.test(await job.innerText()) && /Today: 33 of 50 went in/.test(await job.innerText()), true);
+  await p5.goto(URL + '#/parent');
+  await p5.waitForTimeout(500);
+  await p5.click('role=button[name="Settings"]');
+  await p5.click('role=button[name="Free throws off"]');
+  await p5.waitForTimeout(400);
+  await p5.goto(URL + '#/today');
+  await p5.waitForSelector('text=Hey Eli');
+  await p5.waitForTimeout(500);
+  expect('off takes the job away', await p5.locator('[data-job="free-throws"]').count(), 0);
+  await ctx5.close();
 
   await browser.close();
   console.log(fails.length ? `\n${fails.length} FAILED\n` + fails.join('\n') : '\nALL PASSED');

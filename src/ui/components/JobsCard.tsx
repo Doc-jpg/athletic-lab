@@ -3,18 +3,19 @@ import { useHabits, useToday, useCheckIns, fmtDate } from '../hooks';
 import { GAME_VIDEO, lastVideoNotes, notWatchedRun } from '../../engine/gamevideo';
 import { setHabit, addFlag } from '../../db/db';
 import { scoopStatus } from '../../engine/jobs';
+import { FreeThrowJob } from './FreeThrows';
 import type { CheckIn } from '../../engine/types';
 
 /**
  * My jobs: the things that are his no matter what the workout is. Creatine and multivitamin (from the
- * daily questions), the dog poop on its schedule, and shots on the goal now that it has a light.
+ * daily questions), the dog poop on its schedule, and his free throws every day (2026-12-13; this took the place of
+ * the loose "shots on the goal" item).
  * A missed scoop day raises a parent alert once; nothing here scolds.
  */
-export function JobsCard({ checkIn, askGameVideo, onAnswer }: { checkIn?: CheckIn | null; askGameVideo?: boolean; onAnswer: () => void }) {
+export function JobsCard({ checkIn, askGameVideo, freeThrows = 0, onAnswer }: { checkIn?: CheckIn | null; askGameVideo?: boolean; freeThrows?: number; onAnswer: () => void }) {
   const day = useToday();
   const habits = useHabits();
   const scoop = scoopStatus(habits, day);
-  const shots = habits.some((h) => h.day === day && h.habit === 'shots' && h.done);
   useEffect(() => {
     if (scoop.state === 'missed' && scoop.missedDay) addFlag({ day: scoop.missedDay, kind: 'job-missed', text: `Dog poop not scooped by ${fmtDate(scoop.missedDay)} evening.` }).catch(() => undefined);
   }, [scoop.state, scoop.missedDay]);
@@ -64,11 +65,7 @@ export function JobsCard({ checkIn, askGameVideo, onAnswer }: { checkIn?: CheckI
             ? <button className="btn sm mt" onClick={() => setHabit(day, 'scoop', false)}>Oops, undo</button>
             : <button className={`btn ${urgent ? 'primary' : ''} block mt`} onClick={() => setHabit(day, 'scoop', true)}>✓ Scooped it</button>}
         </div>
-        <div className={`item ${shots ? 'on' : ''}`} style={{ display: 'block' }}>
-          <div className="title">{shots ? '✓ ' : ''}Shots on the goal</div>
-          <div className="small muted">The new goal has a light, so any evening works. Not a job, just a good idea.</div>
-          <button className="btn sm mt" onClick={() => setHabit(day, 'shots', !shots)}>{shots ? 'Undo' : 'Got shots up today'}</button>
-        </div>
+        {freeThrows > 0 && <FreeThrowJob target={freeThrows} redDay={checkIn?.color === 'red'} />}
       </div>
     </div>
   );

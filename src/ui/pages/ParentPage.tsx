@@ -3,6 +3,8 @@ import { Link, Navigate } from 'react-router-dom';
 import { useAthlete, useCheckIns, useExercises, useFlags, useMeta, useSessions, useSettings, useSportsLogs, useStatuses, useSupplements, useToday, useHabits, useClips, fmtDate, timeAgo } from '../hooks';
 import { useMode } from '../mode';
 import { GAME_VIDEO, videoChoices, videoWriteUps } from '../../engine/gamevideo';
+import { ftEntries, ftStats, ftParentLine, ftTarget, FT_CHOICES } from '../../engine/freethrows';
+import { FreeThrowBars } from '../components/FreeThrows';
 import { db, saveSettings, setExerciseStatus, setParentPin, updateAthlete, clearAll } from '../../db/db';
 import { loadDemo, removeDemo } from '../../data/demo';
 import { addDays, newId, nowIso, DURATION_WORDS, INTENSITY_WORDS, type Load, type SupplementRecord } from '../../engine/types';
@@ -48,6 +50,9 @@ export function ParentPage() {
   const weekLogs = logs.filter((l) => l.day >= weekStart);
   const weekCheckIns = checkIns.filter((c) => c.day >= weekStart);
   const writeUps = videoWriteUps(checkIns);
+  const ftAll = ftEntries(habits);
+  const ftS = ftStats(habits, day, checkIns);
+  const ftBestDay = ftAll.reduce((b, e) => (e.made / e.shots > b.made / b.shots ? e : b), ftAll[0] ?? { day, made: 0, shots: 1 });
   const open = flags.filter((f) => !f.acknowledgedAt);
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
@@ -108,6 +113,7 @@ export function ParentPage() {
                       {load > 0 && <div className="tiny muted">sport load {load}</div>}
                       {habits.some((h) => h.day === d && h.habit === 'scoop' && h.done) && <div className="tiny" style={{ color: 'var(--green)' }}>scooped the poop</div>}
                       {habits.some((h) => h.day === d && h.habit === 'shots' && h.done) && <div className="tiny muted">shots on the goal</div>}
+                      {(() => { const ft = ftParentLine(habits, d, day, checkIns); return ft ? <div data-ft-day={d} className={ft.missed ? '' : 'tiny'} style={{ color: ft.missed ? 'var(--red)' : undefined }}>{ft.missed ? <strong>{ft.text}</strong> : ft.text}</div> : null; })()}
                     </div>
                   </div>
                 );
@@ -115,6 +121,14 @@ export function ParentPage() {
             </div>
             <p className="small muted mt">Strength workouts this week (Strength A or B, finished): {weekSessions.filter((s) => s.kind === 'strength' && s.status === 'done').length} of {settings.strengthDaysPerWeek} planned. Recovery or red days: {weekCheckIns.filter((c) => c.color === 'orange' || c.color === 'red').length}. Creatine taken {weekCheckIns.filter((c) => c.creatine).length} of {weekCheckIns.length} check-in days, multivitamin {weekCheckIns.filter((c) => c.multivitamin).length} of {weekCheckIns.length}. Poop scooped on {habits.filter((h) => h.habit === 'scoop' && h.done && h.day >= weekStart && h.day <= day).map((h) => fmtDate(h.day).replace(/,.*/, '')).join(', ') || 'no day'} this week (due Monday and Thursday evenings).</p>
           </div>
+          {ftAll.length > 0 && (
+            <div className="card" data-testid="free-throws">
+              <h3>Free throws</h3>
+              <p className="small muted">{name} shoots them, counts the ones that go in, and puts the number in. The app cannot see the shots, so the number is his word. Each day is in the week above.</p>
+              <p className="small"><strong>Last {ftS.recent.length} {ftS.recent.length === 1 ? 'day' : 'days'} he shot: {ftS.recentMade} of {ftS.recentShots} went in ({Math.round((100 * ftS.recentMade) / Math.max(1, ftS.recentShots))} out of every 100).</strong> Best day: {ftBestDay.made} of {ftBestDay.shots} ({fmtDate(ftBestDay.day)}). Days shot: {ftS.count}. All free throws so far: {ftS.totalShots.toLocaleString('en-US')}.</p>
+              <FreeThrowBars habits={habits} day={day} whose="His" />
+            </div>
+          )}
           {writeUps.length > 0 && (
             <div className="card" data-testid="video-writeups">
               <h3>Game video takeaways</h3>
@@ -175,6 +189,7 @@ export function ParentPage() {
             <h3>Training</h3>
             <div className="switch"><div><strong>Strength days per week</strong><div className="small muted">Two or three. Only Strength A and Strength B count. Any day he opens the app with a day off since the last one is a strength day until this number is reached. The only sport day that takes its place is a huge one (a tournament, two games, or a game and a hard practice). A little sore, low energy or short sleep does not change it. "No energy" or "very sore" makes it the shorter strength workout and shows up here as a warning. Pain, sick or dizzy still stops everything. The days between are Quick feet, Shortstop Movement or Core and ankles. This setting is per device, so set it on his.</div></div><div className="row"><button className={`btn sm ${settings.strengthDaysPerWeek === 2 ? 'primary' : ''}`} onClick={() => saveSettings({ strengthDaysPerWeek: 2 })}>2</button><button className={`btn sm ${settings.strengthDaysPerWeek === 3 ? 'primary' : ''}`} onClick={() => saveSettings({ strengthDaysPerWeek: 3 })}>3</button></div></div>
             <div className="switch"><div><strong>Hold hops, jumps and sprints</strong><div className="small muted">Off is normal. Turn this on if an ankle, knee or shin is bothering him, or a doctor or trainer has told him to stay off jumping. Every hop, jump and sprint comes out of every workout until you turn it off again: the quick little hops, soft landings and sprint starts at the start of strength days, and Quick feet and Shortstop Movement (he gets Core and ankles on those days). Squats, calf raises, toe lifts and the rest of the strength moves stay in. The app does not decide when he is ready to jump again. This setting is per device, so set it on his.</div></div><input type="checkbox" aria-label="Hold hops, jumps and sprints" checked={!!settings.holdJumps} onChange={(e) => saveSettings({ holdJumps: e.target.checked })} /></div>
+            <div className="switch" style={{ display: 'block' }}><div><strong>Free throws each day</strong><div className="small muted">How many he shoots each day on the My jobs card. He picked 50. He counts the ones that go in and puts the number in; you see it next to each day, and "NOT shot" on a day with nothing. Two days in a row with nothing sends you one alert. A day he says he cannot shoot (ice, rain, away with no goal) and a sick or hurt day do not count against him. Raise the number when 50 has become easy to get done, not as a punishment. This setting is per device, so set it on his.</div><div className="row mt" style={{ gap: 8, flexWrap: 'wrap' }} data-testid="ft-target">{[0, ...FT_CHOICES].map((n) => <button key={n} className={`btn sm ${ftTarget(settings) === n ? 'primary' : ''}`} aria-label={n === 0 ? 'Free throws off' : `${n} free throws a day`} onClick={() => saveSettings({ freeThrows: n })}>{n === 0 ? 'Off' : n}</button>)}</div></div></div>
             <div className="switch"><div><strong>Ask about the basketball game video</strong><div className="small muted">Every day from November 1 through February 15, his daily questions ask: "{videoChoices()[0].label}" / "{videoChoices()[1].label}" / "{videoChoices()[2].label}" When he picks "watched" he has to name the game and answer three written questions before he can save: one about his takeaways and two that rotate (what he did great, what he could have done better, which teammate stood out and why, and so on). After he has written about a game, the sentences ask about a newer video. His answer shows next to each day on the Week tab and what he wrote shows under "Game video takeaways"; two "not watched" days in a row raise an alert. The app does not know when games are; it shows what he said. Coach has had the video up by the next morning, so "no new video" two days after a game is worth a look. This switch only changes the device you are holding, so set it on {name}'s device.</div></div><input type="checkbox" aria-label="Ask about the basketball game video" checked={settings.askGameVideo !== false} onChange={(e) => saveSettings({ askGameVideo: e.target.checked })} /></div>
             <div className="switch"><div><strong>Growth-spurt mode</strong><div className="small muted">Holds every progression and leans on balance and mobility while coordination catches up. Turn on when he shoots up; off a few weeks later.</div></div><input type="checkbox" checked={!!athlete.growthSpurtMode} onChange={(e) => updateAthlete({ growthSpurtMode: e.target.checked })} /></div>
             <div className="switch"><div><strong>Program start</strong><div className="small muted">{fmtDate(athlete.programStart)}. Phases count from here.</div></div><button className="btn sm" onClick={() => updateAthlete({ programStart: day })}>Restart today</button></div>

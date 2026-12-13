@@ -21,6 +21,11 @@ export interface BadgeState {
 }
 
 const done = (s: BadgeState, kind?: Session['kind']) => s.sessions.filter((x) => x.status === 'done' && (!kind || x.kind === kind));
+const ftLogs = (s: BadgeState) => s.habits.filter((h) => h.habit === 'freethrows' && h.done && typeof h.made === 'number' && (h.shots ?? 0) > 0);
+const ftCount = (s: BadgeState) => ftLogs(s).length;
+const ftShots = (s: BadgeState) => ftLogs(s).reduce((n, h) => n + (h.shots ?? 0), 0);
+/** Best single day, only on days of 25 shots or more so five lucky shots do not count. */
+const ftBest = (s: BadgeState) => Math.max(0, ...ftLogs(s).filter((h) => (h.shots ?? 0) >= 25).map((h) => h.made! / h.shots!));
 const workouts = (s: BadgeState) => done(s).filter((x) => x.kind === 'strength' || x.kind === 'movement' || x.kind === 'coordination' || x.kind === 'light');
 
 export const BADGES: BadgeDef[] = [
@@ -41,7 +46,15 @@ export const BADGES: BadgeDef[] = [
   { key: 'coord-first', title: 'Quick feet', text: 'Your first Quick feet workout.', test: (s) => done(s, 'coordination').length >= 1 },
   { key: 'shortstop-first', title: 'Shortstop', text: 'Your first Shortstop Movement workout.', test: (s) => done(s, 'movement').length >= 1 },
   { key: 'shortstop-10', title: 'Ten at shortstop', text: 'Ten Shortstop Movement workouts. Your first step is getting faster without thinking about it.', test: (s) => done(s, 'movement').length >= 10 },
-  { key: 'habits-10', title: 'Habit builder', text: 'Ten healthy habits checked off.', test: (s) => s.habits.filter((h) => h.done && h.habit !== 'shots').length >= 10 }
+  { key: 'habits-10', title: 'Habit builder', text: 'Ten healthy habits checked off.', test: (s) => s.habits.filter((h) => h.done && h.habit !== 'shots' && h.habit !== 'freethrows').length >= 10 },
+  // Free throws (2026-12-13). Counted from his own entries; never taken away.
+  { key: 'ft-first', title: 'First free throws', text: 'You shot your free throws and put your number in. Now you have a number to beat.', test: (s) => ftCount(s) >= 1 },
+  { key: 'ft-7days', title: 'Seven days of free throws', text: 'You shot your free throws on seven days.', test: (s) => ftCount(s) >= 7 },
+  { key: 'ft-500', title: '500 free throws', text: 'You have shot 500 free throws.', test: (s) => ftShots(s) >= 500 },
+  { key: 'ft-1000', title: '1,000 free throws', text: 'You have shot 1,000 free throws. Most players never practice that many.', test: (s) => ftShots(s) >= 1000 },
+  { key: 'ft-2500', title: '2,500 free throws', text: 'You have shot 2,500 free throws.', test: (s) => ftShots(s) >= 2500 },
+  { key: 'ft-70', title: '7 out of every 10', text: 'On one day, 7 out of every 10 of your free throws went in (35 of 50).', test: (s) => ftBest(s) >= 0.7 },
+  { key: 'ft-80', title: '8 out of every 10', text: 'On one day, 8 out of every 10 of your free throws went in (40 of 50).', test: (s) => ftBest(s) >= 0.8 }
 ];
 
 /** Badges newly earned given current state; the caller saves them. */

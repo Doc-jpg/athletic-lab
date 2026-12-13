@@ -216,6 +216,20 @@ export async function setHabit(day: Day, habit: HabitLog['habit'], done: boolean
   noteChange();
 }
 
+/** Today's free throws: how many went in out of how many, or 'cannot' (no way to shoot today), or null to clear the day. One record a day. */
+export async function saveFreeThrows(day: Day, entry: { made: number; shots: number } | 'cannot' | null, database: AthleticLabDB = db): Promise<void> {
+  const cur = await database.habits.where('day').equals(day).filter((h) => h.habit === 'freethrows').first();
+  const base = { id: cur?.id ?? newId(), day, habit: 'freethrows' as const, ts: nowIso() };
+  if (entry === 'cannot') await database.habits.put({ ...base, done: false, cannot: true });
+  else if (entry === null) await database.habits.put({ ...base, done: false });
+  else {
+    const shots = Math.max(1, Math.round(entry.shots));
+    const made = Math.min(shots, Math.max(0, Math.round(entry.made)));
+    await database.habits.put({ ...base, done: true, made, shots });
+  }
+  noteChange();
+}
+
 export async function setExerciseStatus(exerciseId: string, patch: Partial<ExerciseStatus>, database: AthleticLabDB = db): Promise<ExerciseStatus> {
   const cur = (await database.exerciseStatus.get(exerciseId)) ?? { exerciseId, approvedLoads: [], updatedAt: nowIso() };
   const next: ExerciseStatus = { ...cur, ...patch, exerciseId, updatedAt: nowIso() };

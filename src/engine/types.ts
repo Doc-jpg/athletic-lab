@@ -91,6 +91,8 @@ export interface Settings {
   reminders: Reminders;
   /** Strength sessions per week the parent allows (2 or 3). */
   strengthDaysPerWeek: 2 | 3;
+  /** Free throws to shoot each day (the My jobs card). 0 turns the job off. Missing means 50. Per device, like every setting. */
+  freeThrows?: number;
   /** A parent's hold on every hop, jump and sprint (for example while an ankle is being looked at). Missing means not held. Per device, like every setting. */
   holdJumps?: boolean;
   /** Ask about the basketball game video during basketball season. Missing means asked. Per device, like every setting. */
@@ -374,7 +376,7 @@ export interface JournalEntry {
 }
 
 /** 'scoop' and 'shots' were added 2026-11-08 for the jobs card: the dog poop schedule and the lit basketball goal. */
-export type HabitKey = 'water' | 'meal' | 'fruitveg' | 'sleep' | 'play' | 'foundations' | 'scoop' | 'shots';
+export type HabitKey = 'water' | 'meal' | 'fruitveg' | 'sleep' | 'play' | 'foundations' | 'scoop' | 'shots' | 'freethrows';
 
 export interface HabitLog {
   id: string;
@@ -382,6 +384,11 @@ export interface HabitLog {
   habit: HabitKey;
   done: boolean;
   ts: Iso;
+  /** Free throws only (2026-12-13): how many went in, out of how many he shot. */
+  made?: number;
+  shots?: number;
+  /** Free throws only: he said he had no way to shoot that day (ice or rain, or away from home with no goal). */
+  cannot?: boolean;
 }
 
 export interface MessageShown {

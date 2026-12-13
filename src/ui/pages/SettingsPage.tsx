@@ -23,7 +23,7 @@ export function VisibilityCard() {
       <ul className="small step-list">
         <li>Workouts you finished or skipped, and how they felt</li>
         <li>Sports you added, your answers to the questions, and your gentle days</li>
-        <li>Your jobs: creatine and multivitamin, the dog poop scoop days, shots on the goal</li>
+        <li>Your jobs: creatine and multivitamin, the dog poop scoop days, your free throws (how many went in each day)</li>
         <li>Your progress and badges</li>
         <li>Journal notes, unless you marked them private</li>
         <li>Warnings: something hurt, you felt sick or dizzy, you stopped a workout, a tournament day, a week with no rest day, or a scoop day that got missed</li>
